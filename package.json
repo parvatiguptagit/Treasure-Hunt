@@ -1,0 +1,10 @@
+{
+  "name": "treasure-isle-3d",
+  "version": "1.0.0",
+  "description": "3D treasure hunt game with solo, computer, local same-screen team and online multiplayer modes",
+  "main": "server.js",
+  "private": true,
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

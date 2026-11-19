@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treasure Isle 3D</title>
+<style>
+  :root{--gold:#f5c542;--ink:#1b2a3a;--panel:rgba(14,28,44,.88)}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:"Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hud{position:fixed;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  #top{top:12px;left:0;right:0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+  .chip{background:var(--panel);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:8px 16px;font-weight:600;font-size:18px;min-width:110px;text-align:center}
+  .chip small{display:block;font-size:11px;opacity:.7;font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+  #timer.low{color:#ff6b6b;animation:pulse .6s infinite alternate}
+  @keyframes pulse{to{transform:scale(1.08)}}
+  #detector{bottom:20px;left:50%;transform:translateX(-50%);width:min(420px,80vw);text-align:center}
+  #bar{height:14px;border-radius:8px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+  #fill{height:100%;width:0;background:linear-gradient(90deg,#3aa0ff,#ffd23a,#ff4d2e);transition:width .15s}
+  #heat{margin-top:6px;font-weight:700;font-size:16px;letter-spacing:.05em}
+  #prompt{top:60%;left:0;right:0;text-align:center;font-size:22px;font-weight:700;color:var(--gold);display:none}
+  #cross{top:50%;left:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 4px #000}
+  #mapwrap{top:76px;right:14px;width:132px;height:132px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.5);background:rgba(10,40,70,.7)}
+  #map{width:100%;height:100%}
+  #help{bottom:20px;left:16px;font-size:13px;line-height:1.6;background:var(--panel);padding:10px 14px;border-radius:10px;opacity:.85}
+  #help b{color:var(--gold)}
+  #arrowwrap{top:120px;left:50%;margin-left:-30px;width:60px;height:60px;display:none}
+  #arrow{width:60px;height:60px;font-size:50px;line-height:60px;text-align:center;color:var(--gold);transition:transform .05s linear}
+  #toast{top:30%;left:0;right:0;text-align:center;font-size:34px;font-weight:800;color:var(--gold);opacity:0;transition:opacity .3s}
+  #hudroot{display:none}
+  #status{bottom:62px;left:0;right:0;text-align:center;font-weight:700;font-size:18px;color:#ffe27a;min-height:24px}
+  #compass{top:214px;right:14px;width:132px;text-align:center;font-weight:800;font-size:15px;background:var(--panel);border-radius:8px;padding:4px 0}
+  #journal{top:76px;left:50%;transform:translateX(-50%);width:min(520px,92vw);background:rgba(40,28,10,.92);border:2px solid #c9a24a;border-radius:10px;padding:14px 18px;display:none;font-size:15px;line-height:1.5}
+  #journal h3{margin:0 0 8px;color:var(--gold);text-align:center}
+  #journal .done{text-decoration:line-through;opacity:.5}
+  #board{top:76px;left:14px;background:var(--panel);border-radius:10px;padding:8px 12px;font-size:15px;font-weight:700;display:none;min-width:150px}
+  #board div{display:flex;justify-content:space-between;gap:16px;padding:2px 0}
+  .pl{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.06);margin:4px 0;font-size:15px}
+  .tcol{background:rgba(255,255,255,.05);border-radius:12px;padding:8px 10px;text-align:left;border-top:4px solid}
+  .code{font-size:44px;letter-spacing:.3em;font-weight:800;color:var(--gold);margin:4px 0}
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,15,30,.45);backdrop-filter:blur(2px);z-index:10;padding:16px;overflow:auto}
+  .panel{background:var(--panel);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:28px 34px;max-width:620px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+  h1{margin:0 0 4px;font-size:44px;color:var(--gold);letter-spacing:.02em}
+  h2{margin:0 0 12px;color:var(--gold)}
+  p.sub{margin:0 0 20px;opacity:.8}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+  button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:12px;padding:12px 22px;cursor:pointer;background:var(--gold);color:#3a2a00;transition:transform .1s,filter .1s}
+  button:hover{transform:translateY(-2px);filter:brightness(1.1)}
+  button.alt{background:#2c4a68;color:#fff}
+  button.sel{outline:3px solid #fff}
+  input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #456;background:#0d1b2a;color:#fff;width:100%;margin:4px 0}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;text-align:left}
+  th,td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.12)}
+  tr.win td{color:var(--gold);font-weight:800}
+  label.lbl{display:block;text-align:left;font-size:12px;opacity:.7;margin-top:10px;text-transform:uppercase;letter-spacing:.08em}
+  .big{font-size:56px;font-weight:800;color:var(--gold);margin:6px 0}
+  /* storm race intro */
+  #race{inset:0;z-index:6;display:none}
+  #race .bar{position:fixed;left:0;right:0;height:9vh;background:#000}
+  #race .bar.top{top:0} #race .bar.bot{bottom:0}
+  #rtitle{top:calc(9vh + 12px);left:0;right:0;text-align:center;font-size:14px;letter-spacing:.5em;font-weight:700;color:#9fe8cf;opacity:.85}
+  #rcap{top:calc(9vh + 44px);left:0;right:0;text-align:center;font-size:clamp(22px,4vw,40px);font-weight:800;color:#e8fff4;opacity:0;text-shadow:0 0 18px #3effc0,0 3px 8px #000}
+  #rcap.on{animation:capin 2.8s ease forwards}
+  @keyframes capin{0%{opacity:0;transform:translateY(8px) scale(.96)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+  #rboard{top:calc(9vh + 14px);left:14px;background:rgba(4,14,18,.72);border:1px solid rgba(120,255,200,.25);border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px;min-width:190px}
+  #rboard h4{margin:0 0 4px;font-size:11px;letter-spacing:.14em;opacity:.7;text-transform:uppercase}
+  #rboard div.r{padding:3px 0;display:flex;gap:8px;align-items:center}
+  #rboard .dot{width:12px;height:12px;border-radius:50%;box-shadow:0 0 8px currentColor;background:currentColor}
+  #rwin{bottom:calc(9vh + 24px);left:0;right:0;text-align:center;font-size:clamp(24px,4.4vw,46px);font-weight:800;color:var(--gold);opacity:0;transition:opacity .5s}
+  #rhelp{bottom:calc(9vh + 14px);left:14px;background:rgba(4,14,18,.72);border:1px solid rgba(120,255,200,.25);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.6;max-width:340px}
+  #rhelp b{color:#9fe8cf}
+  #rarrow{bottom:calc(9vh + 12px);left:50%;margin-left:-30px;width:60px;text-align:center}
+  #rarr{width:60px;height:46px;font-size:40px;line-height:46px;color:#66ffcc;text-shadow:0 0 12px #3effc0}
+  #rarrow small{display:block;font-size:10px;letter-spacing:.2em;opacity:.8}
+  /* local team race: split-screen hunt */
+  #mp{inset:0;z-index:4}
+  .mpv{position:fixed;border:3px solid;box-sizing:border-box;pointer-events:none}
+  .mpv::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 4px #000}
+  .mpn{position:absolute;top:6px;left:8px;font-weight:800;font-size:16px;text-shadow:0 2px 5px #000}
+  .mpn small{opacity:.75;font-weight:600;font-size:11px;margin-left:6px;color:#fff}
+  .mps{position:absolute;top:30px;left:8px;font-weight:700;font-size:15px;text-shadow:0 2px 5px #000}
+  .mptoast{position:absolute;top:32%;left:0;right:0;text-align:center;font-size:24px;font-weight:800;color:var(--gold);text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s}
+  .mparr{position:absolute;top:62px;left:50%;margin-left:-20px;width:40px;height:40px;font-size:34px;line-height:40px;text-align:center;color:var(--gold);display:none}
+  .mpheat{position:absolute;bottom:8px;left:12%;right:12%;text-align:center;font-weight:700;font-size:13px;text-shadow:0 2px 5px #000}
+  .mpbar{height:9px;border-radius:6px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid rgba(255,255,255,.25);margin-bottom:3px}
+  .mpbar div{height:100%;width:0;background:linear-gradient(90deg,#3aa0ff,#ffd23a,#ff4d2e)}
+  #mptime,#mpmap{z-index:3}
+  #mptime{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:6px 18px;font-weight:800;font-size:22px}
+  #mptime.low{color:#ff6b6b}
+  #mpmap{position:fixed;left:50%;top:50%;margin:-66px 0 0 -66px;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(10,40,70,.8)}
+  #rsplash{inset:0;opacity:0;background:radial-gradient(ellipse at 50% 115%,rgba(205,240,246,.7) 0,rgba(120,190,200,.28) 38%,transparent 66%),radial-gradient(circle at 18% 28%,rgba(210,238,246,.3) 0,transparent 7%),radial-gradient(circle at 76% 20%,rgba(210,238,246,.24) 0,transparent 6%),radial-gradient(circle at 52% 58%,rgba(210,238,246,.2) 0,transparent 8%),radial-gradient(circle at 86% 66%,rgba(210,238,246,.22) 0,transparent 5%)}
+  #rfade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .7s;z-index:7}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hudroot">
+  <div id="top" class="hud">
+    <div class="chip"><small id="who">Player</small><span id="whoname">-</span></div>
+    <div class="chip"><small>Time</small><span id="timer">0:00</span></div>
+    <div class="chip"><small>Chests</small><span id="found">0/0</span></div>
+    <div class="chip"><small>Score</small><span id="score">0</span></div>
+  </div>
+  <div id="cross" class="hud"></div>
+  <div id="mapwrap" class="hud"><canvas id="map" width="132" height="132"></canvas></div>
+  <div id="arrowwrap" class="hud"><div id="arrow">&#10148;</div></div>
+  <div id="prompt" class="hud">Press E to open the chest!</div>
+  <div id="toast" class="hud"></div>
+  <div id="board" class="hud"></div>
+  <div id="compass" class="hud">N 0&deg;</div>
+  <div id="journal" class="hud"></div>
+  <div id="status" class="hud"></div>
+  <div id="detector" class="hud"><div id="bar"><div id="fill"></div></div><div id="heat">COLD</div></div>
+  <div id="help" class="hud"><b>WASD</b> move &nbsp; <b>Mouse</b> look &nbsp; <b>Shift</b> sprint &nbsp; <b>Space</b> jump<br><b>E</b> open chest &nbsp; <b>Tab</b> clue journal &nbsp; <b>H</b> hint arrow (-50)<br><b>M</b> mute &nbsp; <b>Esc</b> pause</div>
+</div>
+
+<div id="race" class="hud">
+  <div id="rsplash" class="hud"></div>
+  <div class="bar top"></div><div class="bar bot"></div>
+  <div id="rtitle" class="hud">THE HAUNTED CROSSING</div>
+  <div id="rcap" class="hud"></div>
+  <div id="rboard" class="hud"></div>
+  <div id="rwin" class="hud"></div>
+  <div id="rhelp" class="hud"></div>
+  <div id="rarrow" class="hud"><div id="rarr">&#10148;</div><small>ISLAND</small></div>
+</div>
+<div id="mp" class="hud" style="display:none"></div>
+<div id="rfade"></div>
+
+<div id="screen" class="overlay"><div class="panel" id="panel"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ================= CONFIG ================= */
+const DIFF = {
+  easy:   {label:'Easy',   time:240, chests:6},
+  normal: {label:'Normal', time:180, chests:8},
+  hard:   {label:'Hard',   time:150, chests:10}
+};
+const ISLAND_R = 70;
+const WATER_Y = 0;
+const LAND_MIN = 0.25;
+const TEAM_COLORS = ['#ff5d5d','#4da3ff','#5be37d','#ffd23a'];
+
+/* ================= UTIL ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const fmt = s => { s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= THREE SETUP ================= */
+const renderer = new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const SKY = 0x9fd8f5;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 40, 190);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 400);
+camera.rotation.order = 'YXZ';
+
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+const hemi = new THREE.HemisphereLight(0xcfeaff,0x6a8a4a,0.75);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2cc,0.95);
+sun.position.set(60,90,40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:10,far:260});
+scene.add(sun); scene.add(sun.target);
+
+/* ================= TERRAIN ================= */
+function height(x,z){
+  const d = Math.hypot(x,z)/ISLAND_R;
+  const fall = Math.max(0,1-d*d);
+  const n = Math.sin(x*.08)*Math.cos(z*.07)*3 + Math.sin(x*.19+z*.13)*1.1 + Math.cos(z*.23-x*.11)*.8;
+  return fall*(4.2+n) - 1.2*(1-fall) - 0.3;
+}
+const SEG = 150, SIZE = 200;
+const tgeo = new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);
+tgeo.rotateX(-Math.PI/2);
+{
+  const pos = tgeo.attributes.position, col = new Float32Array(pos.count*3), c = new THREE.Color();
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), z=pos.getZ(i), h=height(x,z);
+    pos.setY(i,h);
+    if(h<0.0) c.set(0xb9a86b);
+    else if(h<0.7) c.set(0xe6d49c);
+    else if(h<3.4) c.setHSL(0.27+Math.sin(x*.3+z*.2)*.015,0.5,0.36+Math.sin(x*.5)*.02);
+    else if(h<5.2) c.set(0x3f7d3a);
+    else c.set(0x8a8a82);
+    col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+  }
+  tgeo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  tgeo.computeVertexNormals();
+}
+const terrain = new THREE.Mesh(tgeo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+const water = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),
+  new THREE.MeshPhongMaterial({color:0x1d8fd1,transparent:true,opacity:.82,shininess:90,specular:0xaaddff}));
+water.rotation.x = -Math.PI/2; water.position.y = WATER_Y;
+scene.add(water);
+
+/* ================= SHARED GEOMETRY ================= */
+const G = {
+  trunk:new THREE.CylinderGeometry(.25,.35,3,6),
+  cone:new THREE.ConeGeometry(1.7,3.6,7),
+  palmTop:new THREE.SphereGeometry(1.6,6,4),
+  rock:new THREE.DodecahedronGeometry(1,0),
+  bush:new THREE.IcosahedronGeometry(.9,0)
+};
+const M = {
+  trunk:new THREE.MeshLambertMaterial({color:0x6b4a2b}),
+  pine:new THREE.MeshLambertMaterial({color:0x2f6b35,flatShading:true}),
+  palm:new THREE.MeshLambertMaterial({color:0x58b84a,flatShading:true}),
+  rock:new THREE.MeshLambertMaterial({color:0x8b8b92,flatShading:true}),
+  bush:new THREE.MeshLambertMaterial({color:0x3e8f3f,flatShading:true}),
+  wood:new THREE.MeshLambertMaterial({color:0x7a4a22}),
+  gold:new THREE.MeshStandardMaterial({color:0xffc83a,metalness:.8,roughness:.3,emissive:0x553300,emissiveIntensity:.4}),
+  coin:new THREE.MeshBasicMaterial({color:0xffd84a}),
+  sand:new THREE.MeshLambertMaterial({color:0x5a4326})
+};
+
+/* ================= SPRITE TEXTURE ================= */
+function glowTex(){
+  const c=document.createElement('canvas');c.width=c.height=64;
+  const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'rgba(255,240,150,1)');r.addColorStop(.3,'rgba(255,200,60,.6)');r.addColorStop(1,'rgba(255,200,60,0)');
+  g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);
+}
+const GLOW = glowTex();
+
+/* ================= WORLD (seeded) ================= */
+const worldGroup = new THREE.Group(); scene.add(worldGroup);
+const colliders = [];   // {x,z,r}
+let landSpots = [];
+let worldSeed = 0;
+
+function buildWorld(seed){
+  worldSeed = seed;
+  while(worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+  colliders.length = 0;
+  const rnd = mulberry32(seed);
+  const rp = () => { for(let i=0;i<50;i++){ const a=rnd()*Math.PI*2, r=Math.sqrt(rnd())*ISLAND_R*.95, x=Math.cos(a)*r, z=Math.sin(a)*r, h=height(x,z); if(h>LAND_MIN+.3) return {x,z,h}; } return null; };
+
+  // trees
+  for(let i=0;i<150;i++){
+    const p = rp(); if(!p || Math.hypot(p.x,p.z)<6) continue;
+    const g = new THREE.Group(), s = .8+rnd()*.8, palm = p.h<1.4;
+    const trunk = new THREE.Mesh(G.trunk,M.trunk); trunk.position.y=1.5; trunk.castShadow=true; g.add(trunk);
+    if(palm){
+      const t = new THREE.Mesh(G.palmTop,M.palm); t.scale.set(1.3,.45,1.3); t.position.y=3.1; t.castShadow=true; g.add(t);
+    } else {
+      const c1 = new THREE.Mesh(G.cone,M.pine); c1.position.y=4; c1.castShadow=true; g.add(c1);
+      const c2 = new THREE.Mesh(G.cone,M.pine); c2.scale.setScalar(.7); c2.position.y=5.8; c2.castShadow=true; g.add(c2);
+    }
+    g.scale.setScalar(s); g.position.set(p.x,p.h-.2,p.z); g.rotation.y=rnd()*6;
+    worldGroup.add(g); colliders.push({x:p.x,z:p.z,r:.7*s});
+  }
+  // rocks
+  for(let i=0;i<50;i++){
+    const p = rp(); if(!p) continue;
+    const m = new THREE.Mesh(G.rock,M.rock), s=.6+rnd()*1.6;
+    m.scale.set(s,s*.7,s*(.8+rnd()*.4)); m.position.set(p.x,p.h+s*.15,p.z); m.rotation.set(rnd(),rnd()*6,rnd());
+    m.castShadow=m.receiveShadow=true; worldGroup.add(m); colliders.push({x:p.x,z:p.z,r:s*.9});
+  }
+  // bushes
+  for(let i=0;i<110;i++){
+    const p = rp(); if(!p) continue;
+    const m = new THREE.Mesh(G.bush,M.bush), s=.6+rnd()*.8;
+    m.scale.setScalar(s); m.position.set(p.x,p.h+s*.4,p.z); m.castShadow=true; worldGroup.add(m);
+  }
+  // quicksand patches
+  sand.length = 0;
+  for(let i=0;i<9;i++){
+    const p = rp(); if(!p || Math.hypot(p.x,p.z-6)<10) continue;
+    const r = 3+rnd()*1.8, m = new THREE.Mesh(new THREE.CircleGeometry(r,22),M.sand);
+    m.rotation.x=-Math.PI/2; m.position.set(p.x,p.h+.3,p.z); worldGroup.add(m); sand.push({x:p.x,z:p.z,r});
+  }
+  // landmark tall spire so players can orient
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(2.2,14,5),M.rock);
+  spire.position.set(0,height(0,-1)+7,-1); spire.castShadow=true; worldGroup.add(spire);
+  colliders.push({x:0,z:-1,r:2});
+  return rnd;
+}
+
+/* ================= CHESTS ================= */
+let chests = [];
+function makeChest(){
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.2,.6,.8),M.wood); base.position.y=.3; base.castShadow=true; g.add(base);
+  const lidPivot = new THREE.Group(); lidPivot.position.set(0,.6,-.4);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,1.2,10,1,false,0,Math.PI),M.wood);
+  lid.rotation.z = Math.PI/2; lid.rotation.y = Math.PI/2; lid.position.z=.4; lid.castShadow=true;
+  lidPivot.add(lid); g.add(lidPivot);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,.85),M.gold); band.position.y=.45; g.add(band);
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.06),M.gold); lock.position.set(0,.55,.42); g.add(lock);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  spr.scale.set(3,3,1); spr.position.y=1; spr.material.opacity=0; g.add(spr);
+  const light = new THREE.PointLight(0xffc83a,0,10); light.position.y=1; g.add(light);
+  return {group:g,lid:lidPivot,spr,light};
+}
+function placeChests(rnd,count){
+  chests.forEach(c=>scene.remove(c.group)); chests = [];
+  let tries = 0;
+  while(chests.length<count && tries++<2000){
+    const a=rnd()*Math.PI*2, r=14+rnd()*(ISLAND_R*.78-14), x=Math.cos(a)*r, z=Math.sin(a)*r, h=height(x,z);
+    if(h<LAND_MIN+.6) continue;
+    if(chests.some(c=>Math.hypot(c.x-x,c.z-z)<20)) continue;
+    if(colliders.some(k=>Math.hypot(k.x-x,k.z-z)<k.r+1.2)) continue;
+    if(sand.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1.5)) continue;
+    const c = makeChest(); c.x=x;c.z=z;c.found=false;c.open=0;
+    c.group.position.set(x,h,z); c.group.rotation.y = rnd()*6;
+    scene.add(c.group);
+    // hide it: ring of rocks/bushes around, leaving a gap
+    const n = 4+Math.floor(rnd()*2);
+    for(let i=0;i<n;i++){
+      const aa=a+i*(Math.PI*2/n)+rnd()*.5, rr=1.6+rnd()*.8, px=x+Math.cos(aa)*rr, pz=z+Math.sin(aa)*rr;
+      const isRock = rnd()<.5, s=.7+rnd()*.7;
+      const m = new THREE.Mesh(isRock?G.rock:G.bush,isRock?M.rock:M.bush);
+      m.scale.set(s,s*(isRock?.8:1),s); m.position.set(px,height(px,pz)+s*.3,pz);
+      m.castShadow=true; c.group.userData.deco=1; scene.add(m); (c.deco=c.deco||[]).push(m);
+    }
+    chests.push(c);
+  }
+}
+function clearChests(){ chests.forEach(c=>{scene.remove(c.group);(c.deco||[]).forEach(d=>scene.remove(d));}); chests=[]; }
+function placeChestsClean(rnd,count){ clearChests(); placeChests(rnd,count); }
+
+/* ================= PICKUPS & CLUES ================= */
+const PICK = {
+  speed:{color:0x4dd2ff,msg:'⚡ Speed boost!'},
+  time: {color:0x7dff7a,msg:'⏱ +15 seconds!'},
+  sense:{color:0xff7bf0,msg:'🔮 Treasure sense!'}
+};
+function placePickups(rnd){
+  pickups.forEach(p=>scene.remove(p.m)); pickups.length = 0;
+  const types = ['speed','time','sense'];
+  let tries = 0;
+  while(pickups.length<12 && tries++<600){
+    const a=rnd()*Math.PI*2, r=Math.sqrt(rnd())*ISLAND_R*.85, x=Math.cos(a)*r, z=Math.sin(a)*r, h=height(x,z);
+    if(h<LAND_MIN+.4 || inSand(x,z)) continue;
+    if(pickups.some(p=>Math.hypot(p.x-x,p.z-z)<12)) continue;
+    let type = types[pickups.length%3];
+    if(type==='time' && (game.mode==='online'||game.mode==='multi')) type='sense';   // server owns the clock online
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(.45),
+      new THREE.MeshStandardMaterial({color:PICK[type].color,emissive:PICK[type].color,emissiveIntensity:.8,roughness:.3}));
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:PICK[type].color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+    spr.scale.set(2.2,2.2,1); m.add(spr);
+    m.position.set(x,h+1.1,z); scene.add(m);
+    pickups.push({m,x,z,base:h+1.1,type,got:false});
+  }
+}
+function collect(type){
+  toast(PICK[type].msg);
+  if(type==='speed'){ game.boostT=8; [600,800,1000].forEach((f,i)=>tone(f,.1,'square',.06,i*.06)); }
+  if(type==='time'){ game.timeLeft+=15; game.timeTotal+=15; [500,700,900].forEach((f,i)=>tone(f,.12,'triangle',.1,i*.07)); }
+  if(type==='sense'){ game.hintT=Math.max(game.hintT,8); tone(900,.25,'sine',.1); tone(1200,.25,'sine',.08,.1); }
+}
+const DIRS = ['north','north-east','east','south-east','south','south-west','west','north-west'];
+function clueFor(c){
+  const dx=c.x, dz=c.z+1, d=Math.hypot(dx,dz);
+  const ang=Math.atan2(dx,-dz), dir=DIRS[((Math.round(ang/(Math.PI/4))%8)+8)%8];
+  const paces=Math.max(5,Math.round(d/5)*5), h=height(c.x,c.z);
+  const where = h<1.2?'near the shore':h<3.4?'on the grassy slopes':'high on the ridge';
+  return `About ${paces} paces ${dir} of the Great Spire, ${where}, hidden in a ring of rocks and bushes.`;
+}
+function renderJournal(){
+  const j=$('journal');
+  j.style.display = journalOn?'block':'none';
+  if(!journalOn) return;
+  j.innerHTML = '<h3>📜 Treasure Journal</h3>'+chests.map((c,i)=>`<div class="${c.found?'done':''}"><b>${i+1}.</b> ${clueFor(c)}</div>`).join('')
+    + '<div style="opacity:.6;font-size:12px;margin-top:6px;text-align:center">The Great Spire is the tall grey peak at the island\'s centre. Press Tab to close.</div>';
+}
+
+/* ================= PARTICLES ================= */
+const parts = [];
+function burst(pos){
+  for(let i=0;i<26;i++){
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.04),M.coin);
+    m.position.copy(pos).add(new THREE.Vector3(0,.8,0));
+    parts.push({m,v:new THREE.Vector3((Math.random()-.5)*5,4+Math.random()*5,(Math.random()-.5)*5),life:1.4});
+    scene.add(m);
+  }
+}
+
+/* ================= AUDIO ================= */
+let actx = null, muted = false;
+function initAudio(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx&&actx.state==='suspended') actx.resume(); }
+function tone(freq,dur=.08,type='sine',vol=.08,delay=0){
+  if(!actx||muted) return;
+  const t=actx.currentTime+delay, o=actx.createOscillator(), g=actx.createGain();
+  o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur);
+}
+const fanfare = () => [523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.1));
+const buzz = () => tone(140,.4,'sawtooth',.1);
+
+/* ================= GAME STATE ================= */
+const player = {x:0,z:6,yaw:0,pitch:0,y:0,jy:0,vy:0};
+const sand = [];        // quicksand patches {x,z,r}
+const pickups = [];     // power-up orbs
+const inSand = (x,z) => sand.some(s=>Math.hypot(s.x-x,s.z-z)<s.r);
+let journalOn = false, journalT = 0;
+const keys = {};
+let state = 'menu';   // menu | ready | play | paused | results
+let paused = false;
+const game = {
+  mode:'solo', diff:'normal', teams:[], teamIdx:0, results:[], seed:1, name:'Explorer',
+  timeLeft:0, timeTotal:0, score:0, found:0, hintT:0, beepT:0
+};
+
+function newSeed(){ return Math.floor(Math.random()*1e9); }
+
+function setupRound(){
+  const rnd = buildWorld(game.seed);
+  placeChestsClean(rnd, DIFF[game.diff].chests);
+  placePickups(rnd);
+  journalOn = false; renderJournal();
+  game.boostT = 0; game.combo = 0; game.lastFind = -999;
+  player.jy = 0; player.vy = 0;
+  // spawn near center on land
+  player.x = 0; player.z = 6; player.yaw = 0; player.pitch = 0;
+  player.y = height(player.x,player.z)+1.7;
+  game.timeTotal = game.timeLeft = DIFF[game.diff].time;
+  game.score = 0; game.found = 0; game.hintT = 0; game.usedHints = 0;
+  updateHUD();
+}
+
+function currentName(){ return game.mode==='solo' ? game.name : game.teams[game.teamIdx]; }
+
+function startTurn(){
+  initAudio();
+  setupRound();
+  $('who').textContent = game.mode==='solo' ? 'Explorer' : 'Team '+(game.teamIdx+1);
+  $('whoname').textContent = currentName();
+  $('whoname').style.color = game.mode==='solo' ? '#fff' : TEAM_COLORS[game.teamIdx];
+  hideScreen();
+  if(game.mode==='team'){
+    // this team's captain sails to the island first; the hunt clock starts when they land
+    startRace([{team:game.teamIdx,label:game.teams[game.teamIdx]}],game.seed,{local:true,myTeam:game.teamIdx,done:beginHunt});
+  } else beginHunt(null);
+}
+function beginHunt(spot){
+  enterWeather('hunt');
+  if(spot){ player.x=spot.x; player.z=spot.z; player.yaw=(spot.yaw!==undefined?spot.yaw:Math.atan2(spot.x,spot.z)); player.pitch=0; player.y=height(player.x,player.z)+1.7; player.jy=0; player.vy=0; }
+  $('hudroot').style.display = 'block';
+  $('board').style.display = 'none';
+  state = 'play'; paused = false;
+  lockPointer();
+  if(spot) toast('You made landfall! Find the treasure \u2014 click to look around');
+}
+
+function endTurn(reason){
+  state = 'results';
+  if(document.pointerLockElement) document.exitPointerLock();
+  $('hudroot').style.display = 'none';
+  const used = game.timeTotal - game.timeLeft;
+  game.results.push({name:currentName(),score:Math.round(game.score),found:game.found,total:chests.length,time:used,idx:game.teamIdx});
+  if(game.mode==='solo'){
+    const key='treasureIsleBest_'+game.diff; let best=0;
+    try{ best = +localStorage.getItem(key)||0; if(game.score>best){ localStorage.setItem(key,Math.round(game.score)); } }catch(e){}
+    const newBest = game.score>best;
+    showSolo(reason,best,newBest);
+  } else {
+    showTeamTurnEnd(reason);
+  }
+  if(game.found===chests.length) fanfare(); else buzz();
+}
+
+/* ================= SCREENS ================= */
+function showScreen(html){ $('panel').innerHTML = html; $('screen').style.display='flex'; }
+function hideScreen(){ $('screen').style.display='none'; }
+
+function menu(note){
+  state='menu'; game.results=[]; game.mode='solo'; game.multi=false;
+  leaveOnline();
+  if(document.pointerLockElement) document.exitPointerLock();
+  $('hudroot').style.display='none';
+  showScreen(`
+    <h1>&#128142; Treasure Isle 3D</h1>
+    ${typeof note==='string'?`<p class="sub" style="color:#ff8a8a">${esc(note)}</p>`:''}
+    <p class="sub">Explore the island, follow the treasure detector and dig up every hidden chest before time runs out.</p>
+    <div class="row">
+      <button id="bSolo">&#129517; Solo Hunt</button>
+      <button id="bCpu" class="alt">&#129302; Play vs Computer</button>
+      <button id="bTeam" class="alt">&#128101; Local Team Race (one screen)</button>
+      <button id="bOnline" class="alt">&#127760; Online Multiplayer</button>
+    </div>
+    <p class="sub" style="font-size:13px;margin-top:18px"><b>Play vs Computer</b>: sail your ship through the haunted storm against computer crews, then race them to the treasure. <b>Local Team Race</b>: 2&ndash;4 teams share one screen and one keyboard. Every ship sails at the same time and you all watch each other live, then the screen splits and every team hunts at once &mdash; the highest score wins!</p>
+  `);
+  $('bSolo').onclick = soloSetup; $('bCpu').onclick = cpuSetup; $('bTeam').onclick = teamSetup; $('bOnline').onclick = () => onlineMenu();
+}
+
+function diffButtons(){
+  return `<div class="row" id="diffRow">${Object.keys(DIFF).map(k=>`<button class="alt ${k===game.diff?'sel':''}" data-d="${k}">${DIFF[k].label}<br><small>${DIFF[k].chests} chests &middot; ${fmt(DIFF[k].time)}</small></button>`).join('')}</div>`;
+}
+function bindDiff(){
+  document.querySelectorAll('#diffRow button').forEach(b=>b.onclick=()=>{
+    game.diff=b.dataset.d; document.querySelectorAll('#diffRow button').forEach(x=>x.classList.toggle('sel',x===b));
+  });
+}
+
+function soloSetup(){
+  game.mode='solo';
+  showScreen(`
+    <h2>Solo Hunt</h2>
+    <label class="lbl">Your name</label>
+    <input id="nm" maxlength="16" placeholder="Explorer" value="${esc(game.name==='Explorer'?'':game.name)}">
+    <label class="lbl">Difficulty</label>
+    ${diffButtons()}
+    <div class="row"><button id="go">Start Hunt!</button><button id="back" class="alt">Back</button></div>
+  `);
+  bindDiff();
+  $('back').onclick = menu;
+  $('go').onclick = () => { game.name = $('nm').value.trim()||'Explorer'; game.seed=newSeed(); game.results=[]; startTurn(); };
+}
+
+let teamCount = 2;
+function teamSetup(){
+  game.mode='team';
+  const names = game._names || [];
+  const render = () => {
+    showScreen(`
+      <h2>Team Race &amp; Hunt</h2>
+      <p class="sub" style="font-size:13px;margin:0 0 4px">All teams play together on <b>one screen</b>: sail at the same time and watch each other's ships live, then the screen splits for the hunt. Each team has its own keys.</p>
+      <label class="lbl">Number of teams</label>
+      <div class="row" id="tc">${[2,3,4].map(n=>`<button class="alt ${n===teamCount?'sel':''}" data-n="${n}">${n} teams</button>`).join('')}</div>
+      <div class="teams">${Array.from({length:teamCount},(_,i)=>`<div><label class="lbl" style="color:${TEAM_COLORS[i]}">Team ${i+1} <span style="opacity:.7;text-transform:none;letter-spacing:0">&mdash; ${KEYSETS[i].lab}</span></label><input class="tn" maxlength="16" placeholder="Team ${i+1}" value="${esc(names[i]||'')}"></div>`).join('')}</div>
+      <label class="lbl">Difficulty</label>
+      ${diffButtons()}
+      <div class="row"><button id="go">&#9973; Start Team Race!</button><button id="back" class="alt">Back</button></div>
+    `);
+    bindDiff();
+    document.querySelectorAll('#tc button').forEach(b=>b.onclick=()=>{
+      game._names = Array.from(document.querySelectorAll('.tn')).map(i=>i.value);
+      names.length=0; names.push(...game._names); teamCount=+b.dataset.n; render();
+    });
+    $('back').onclick = menu;
+    $('go').onclick = () => {
+      game.teams = Array.from(document.querySelectorAll('.tn')).map((i,k)=>i.value.trim()||'Team '+(k+1));
+      game._names = Array.from(document.querySelectorAll('.tn')).map(i=>i.value);
+      game.seed = newSeed(); game.results=[]; game.teamIdx=0;
+      startLocalMulti();
+    };
+  };
+  render();
+}
+
+function readyScreen(){
+  state='ready';
+  const i = game.teamIdx, c = TEAM_COLORS[i];
+  showScreen(`
+    <p class="sub">Turn ${i+1} of ${game.teams.length}</p>
+    <h1 style="color:${c}">${esc(game.teams[i])}</h1>
+    <p class="sub">Get ready! Pick one teammate to be <b>captain</b> &mdash; they steer the ship (<b>W/A/S/D</b>) through the storm to Treasure Isle while everyone else spots hazards. Once you land, the captain hunts while the crew calls out directions.<br>You have <b>${fmt(DIFF[game.diff].time)}</b> to find <b>${DIFF[game.diff].chests}</b> chests.</p>
+    <div class="row"><button id="go">&#9973; Set Sail, ${esc(game.teams[i])}!</button></div>
+  `);
+  $('go').onclick = startTurn;
+}
+
+function showSolo(reason,best,newBest){
+  const all = game.found===chests.length;
+  const r = game.results[game.results.length-1];
+  showScreen(`
+    <h2>${all?'&#127942; All treasure found!':reason==='time'?'&#8987; Time\'s up!':'Hunt over'}</h2>
+    <div class="big">${r.score}</div>
+    <p class="sub">${r.found} / ${r.total} chests &middot; ${fmt(r.time)} used<br>${newBest?'&#127881; <b style="color:var(--gold)">New personal best!</b>':'Personal best ('+DIFF[game.diff].label+'): '+Math.max(best,r.score)}</p>
+    <div class="row"><button id="again">Play Again</button><button id="home" class="alt">Main Menu</button></div>
+  `);
+  $('again').onclick = () => { game.seed=newSeed(); game.results=[]; startTurn(); };
+  $('home').onclick = menu;
+}
+
+function showTeamTurnEnd(reason){
+  const r = game.results[game.results.length-1];
+  const last = game.teamIdx>=game.teams.length-1;
+  showScreen(`
+    <h2 style="color:${TEAM_COLORS[r.idx]}">${esc(r.name)}</h2>
+    <div class="big">${r.score}</div>
+    <p class="sub">${reason==='all'?'&#127942; Found every chest!':reason==='time'?'&#8987; Time\'s up!':''}<br>${r.found} / ${r.total} chests &middot; ${fmt(r.time)} used</p>
+    <div class="row"><button id="next">${last?'See Final Results':'Next Team &rarr;'}</button></div>
+  `);
+  $('next').onclick = () => { if(last) finalResults(); else { game.teamIdx++; readyScreen(); } };
+}
+
+function finalResults(){
+  const sorted = [...game.results].sort((a,b)=>b.score-a.score || a.time-b.time);
+  const tie = sorted.length>1 && sorted[0].score===sorted[1].score && sorted[0].time===sorted[1].time;
+  showScreen(`
+    <h2>&#127942; Final Results</h2>
+    <div class="big" style="font-size:36px;color:${TEAM_COLORS[sorted[0].idx]}">${tie?'It\'s a tie!':esc(sorted[0].name)+' wins!'}</div>
+    <table>
+      <tr><th>#</th><th>Team</th><th>Score</th><th>Chests</th><th>Time</th></tr>
+      ${sorted.map((r,i)=>`<tr class="${i===0?'win':''}"><td>${i+1}</td><td style="color:${TEAM_COLORS[r.idx]}">${esc(r.name)}</td><td>${r.score}</td><td>${r.found}/${r.total}</td><td>${fmt(r.time)}</td></tr>`).join('')}
+    </table>
+    <p class="sub" style="font-size:12px">Ties are broken by fastest time.</p>
+    <div class="row"><button id="rematch">Rematch (new map)</button><button id="home" class="alt">Main Menu</button></div>
+  `);
+  $('rematch').onclick = () => { game.seed=newSeed(); game.results=[]; game.teamIdx=0; if(game.multi){ startLocalMulti(); return; } readyScreen(); };
+  $('home').onclick = menu;
+}
+
+function pauseScreen(){
+  showScreen(`<h2>Paused</h2><p class="sub">${game.mode==='online'?'The hunt continues for everyone else!':'The clock is stopped.'}</p>
+    <div class="row"><button id="res">Resume</button><button id="quit" class="alt">Quit to Menu</button></div>`);
+  $('res').onclick = resume;
+  $('quit').onclick = () => { state='menu'; menu(); };
+}
+function resume(){ hideScreen(); paused=false; state='play'; lockPointer(); }
+
+/* ================= INPUT ================= */
+let dragging = false;
+function lockPointer(){ try{ const p = renderer.domElement.requestPointerLock(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+document.addEventListener('pointerlockchange',()=>{
+  if(!document.pointerLockElement && state==='play'){ paused=true; state='paused'; pauseScreen(); }
+});
+addEventListener('keydown',e=>{
+  if(state==='mphunt'){
+    keys[e.code]=true;
+    if(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')) e.preventDefault();
+    if(e.code==='Escape'){ menu(); return; }
+    if(!e.repeat) for(const p of MP.players) if(e.code===p.ctl.act) mpOpen(p);
+    return;
+  }
+  if(state==='race'){
+    keys[e.code]=true; if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+    if(e.code==='KeyV' && race){ race.view=race.view==='deck'?'chase':'deck'; applyView(); }
+    return;
+  }
+  if(state!=='play' && state!=='paused') return;
+  keys[e.code]=true;
+  if(state!=='play') return;
+  if(e.code==='Space'||e.code==='Tab') e.preventDefault();
+  if(e.code==='Tab'){ journalOn=!journalOn; renderJournal(); }
+  if(e.code==='KeyE') tryOpen();
+  if(e.code==='KeyH') useHint();
+  if(e.code==='KeyM'){ muted=!muted; if(stormSnd) stormSnd.g.gain.value=muted?0:.35; }
+  if(e.code==='Escape'){ /* pointer lock exit triggers pause; fallback when not locked */
+    if(!document.pointerLockElement){ paused=true; state='paused'; pauseScreen(); } }
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });
+renderer.domElement.addEventListener('mousedown',()=>{ if(state==='play'){ dragging=true; if(!document.pointerLockElement) lockPointer(); } });
+addEventListener('mouseup',()=>dragging=false);
+addEventListener('mousemove',e=>{
+  if(state!=='play') return;
+  if(document.pointerLockElement || dragging){
+    player.yaw -= e.movementX*0.0024;
+    player.pitch = clamp(player.pitch - e.movementY*0.0024,-1.3,1.3);
+  }
+});
+renderer.domElement.addEventListener('click',()=>{ if(state==='play') tryOpen(); });
+
+/* ================= GAMEPLAY ================= */
+function nearestChest(){
+  let best=null,bd=1e9;
+  for(const c of chests){ if(c.found) continue; const d=Math.hypot(c.x-player.x,c.z-player.z); if(d<bd){bd=d;best=c;} }
+  return best?{c:best,d:bd}:null;
+}
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.opacity=0,1400); }
+
+function tryOpen(){
+  const n = nearestChest(); if(!n || n.d>3.2) { return; }
+  const c = n.c;
+  if(game.mode==='online'){
+    const now=performance.now(); if(c.claimAt && now-c.claimAt<600) return;
+    c.claimAt=now; send({t:'claim',idx:chests.indexOf(c)}); return;
+  }
+  c.found=true; game.found++;
+  const bonus = Math.round(50*Math.min(1,game.timeLeft/game.timeTotal));
+  const now = game.timeTotal-game.timeLeft;
+  game.combo = (now-game.lastFind<=30 && game.combo>0) ? Math.min(game.combo+1,5) : 1;
+  game.lastFind = now;
+  const pts = (100+bonus)*game.combo; game.score+=pts;
+  burst(c.group.position); c.light.intensity=3; fanfare();
+  toast(`+${pts}${game.combo>1?'  🔥 x'+game.combo+' combo':''}  (${game.found}/${chests.length})`);
+  updateHUD();
+  if(game.found===chests.length) setTimeout(()=>{ if(state==='play') endTurn('all'); },1400);
+}
+function useHint(){
+  if(game.hintT>0 || !nearestChest()) return;
+  if(game.mode==='online'){ send({t:'hint'}); game.hintT=6; tone(300,.15,'square',.06); return; }
+  game.score = Math.max(0,game.score-50); game.hintT=6; tone(300,.15,'square',.06); updateHUD();
+}
+
+function updateHUD(){
+  $('timer').textContent = fmt(game.timeLeft);
+  $('timer').classList.toggle('low',game.timeLeft<=20);
+  $('found').textContent = game.found+'/'+chests.length;
+  $('score').textContent = Math.round(game.score);
+}
+
+// minimap
+const mm = $('map').getContext('2d');
+const mapBase = document.createElement('canvas'); mapBase.width=mapBase.height=132;
+{
+  const g=mapBase.getContext('2d');
+  for(let py=0;py<132;py+=2) for(let px=0;px<132;px+=2){
+    const x=(px/132-.5)*2*ISLAND_R*1.15, z=(py/132-.5)*2*ISLAND_R*1.15, h=height(x,z);
+    g.fillStyle = h<LAND_MIN?'#1d6fa8':h<.8?'#e6d49c':h<3.4?'#4f9a45':'#3f7d3a';
+    g.fillRect(px,py,2,2);
+  }
+}
+function drawMap(){
+  mm.clearRect(0,0,132,132); mm.drawImage(mapBase,0,0);
+  const k=132/(2*ISLAND_R*1.15);
+  mm.fillStyle='#ffd23a';
+  for(const c of chests) if(c.found){ mm.fillRect((c.x/(2*ISLAND_R*1.15)+.5)*132-2,(c.z/(2*ISLAND_R*1.15)+.5)*132-2,4,4); }
+  net.avatars.forEach(a=>{
+    if(!a.init) return;
+    const mx=(a.g.position.x/(2*ISLAND_R*1.15)+.5)*132, mz=(a.g.position.z/(2*ISLAND_R*1.15)+.5)*132;
+    mm.fillStyle=TEAM_COLORS[a.team]; mm.strokeStyle='#000'; mm.lineWidth=1.5;
+    mm.beginPath(); mm.arc(mx,mz,4,0,7); mm.fill(); mm.stroke();
+  });
+  mm.save(); mm.translate((player.x/(2*ISLAND_R*1.15)+.5)*132,(player.z/(2*ISLAND_R*1.15)+.5)*132); mm.rotate(-player.yaw);
+  mm.fillStyle='#fff'; mm.strokeStyle='#000'; mm.beginPath(); mm.moveTo(0,-6);mm.lineTo(4,5);mm.lineTo(-4,5);mm.closePath(); mm.fill(); mm.stroke(); mm.restore();
+}
+
+function movePlayer(dt){
+  const f = (keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const s = (keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  if(!f&&!s) return;
+  const sp = (keys.ShiftLeft||keys.ShiftRight?10:6)*dt*(game.boostT>0?1.5:1)*(inSand(player.x,player.z)?.4:1), len=Math.hypot(f,s);
+  const fx=-Math.sin(player.yaw), fz=-Math.cos(player.yaw), rx=Math.cos(player.yaw), rz=-Math.sin(player.yaw);
+  const dx=(fx*f+rx*s)/len*sp, dz=(fz*f+rz*s)/len*sp;
+  const ok = (x,z) => height(x,z)>LAND_MIN-.1;
+  let nx=player.x+dx, nz=player.z+dz;
+  if(!ok(nx,player.z)) nx=player.x;
+  if(!ok(nx,nz)) nz=player.z;
+  for(const k of colliders){
+    const ex=nx-k.x, ez=nz-k.z, d=Math.hypot(ex,ez), m=k.r+.5;
+    if(d<m && d>0){ nx=k.x+ex/d*m; nz=k.z+ez/d*m; }
+  }
+  player.x=nx; player.z=nz;
+}
+
+const HEAT = [[.85,'BURNING HOT!'],[.62,'HOT'],[.4,'WARM'],[.2,'COOL'],[0,'COLD']];
+function update(dt){
+  if(game.mode==='online'){
+    game.timeLeft = Math.max(0,(net.endAt-Date.now())/1000);
+    net.posT -= dt;
+    if(net.posT<=0){ send({t:'pos',x:+player.x.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3)}); net.posT=.1; }
+  } else {
+    game.timeLeft -= dt;
+    if(game.timeLeft<=0){ game.timeLeft=0; updateHUD(); endTurn('time'); return; }
+  }
+  movePlayer(dt);
+  game.boostT = Math.max(0,(game.boostT||0)-dt);
+  if(keys.Space && player.jy<=.001 && player.vy===0) player.vy=7.5;
+  player.vy -= 22*dt; player.jy += player.vy*dt;
+  if(player.jy<=0){ player.jy=0; player.vy=0; }
+  for(const p of pickups){
+    if(p.got) continue;
+    if(Math.hypot(p.x-player.x,p.z-player.z)<1.8 && player.jy<2.5){ p.got=true; scene.remove(p.m); collect(p.type); }
+  }
+  const st=[]; if(inSand(player.x,player.z)) st.push('🌀 Quicksand!'); if(game.boostT>0) st.push('⚡ Speed '+Math.ceil(game.boostT));
+  if(game.combo>1 && game.mode!=='online' && game.timeTotal-game.timeLeft-game.lastFind<=30) st.push('🔥 Combo x'+game.combo);
+  $('status').textContent = st.join('    ');
+  const deg=((-player.yaw*180/Math.PI)%360+360)%360;
+  $('compass').textContent = ['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8]+' '+String(Math.round(deg)).padStart(3,'0')+'°';
+  journalT -= dt; if(journalOn && journalT<=0){ renderJournal(); journalT=.5; }
+  const gy = height(player.x,player.z)+1.7;
+  player.y += (gy-player.y)*Math.min(1,dt*12);
+
+  const n = nearestChest();
+  let heat=0;
+  if(n){
+    heat = clamp(1-n.d/45,0,1); heat = heat*heat*.6+heat*.4;
+    $('prompt').style.display = n.d<=3.2?'block':'none';
+    game.beepT -= dt;
+    if(heat>.04 && game.beepT<=0){ tone(500+heat*700,.07,'sine',.07); game.beepT = .9-.8*heat; }
+  } else $('prompt').style.display='none';
+  $('fill').style.width = (heat*100)+'%';
+  const hl = HEAT.find(h=>heat>=h[0]); $('heat').textContent = n?hl[1]:'ALL FOUND';
+  $('heat').style.color = heat>.6?'#ff6b4a':heat>.35?'#ffd23a':'#8cc8ff';
+
+  // hint arrow
+  if(game.hintT>0 && n){
+    game.hintT-=dt; $('arrowwrap').style.display='block';
+    const dx=n.c.x-player.x, dz=n.c.z-player.z;
+    const fx=-Math.sin(player.yaw), fz=-Math.cos(player.yaw), rx=Math.cos(player.yaw), rz=-Math.sin(player.yaw);
+    const ang = Math.atan2(dx*rx+dz*rz, dx*fx+dz*fz);
+    $('arrow').style.transform = `rotate(${ang-Math.PI/2}rad)`;
+  } else $('arrowwrap').style.display='none';
+
+  updateHUD(); drawMap();
+}
+
+/* ================= STORM RACE INTRO ================= */
+// Each team's captain sails their ship across a dark, haunted, storm-lashed sea (lightning, rain,
+// a roaming cyclone, flood surges, ghost lights) to reach Treasure Isle. Crew ride along.
+// The first team ashore starts hunting first.
+const SKYC = 0x12262a;
+const SW = {t:0,cx:-100,cz:200,surges:[],flood:0,amp:1,cycA:0};
+let kit = null, stormSnd = null;
+const smooth = (a,b,x) => { x = clamp((x-a)/(b-a),0,1); return x*x*(3-2*x); };
+
+function waveH(x,z,t){
+  let h = SW.amp*(Math.sin(x*.11+z*.07+t*1.3)*.9 + Math.sin(x*.07-z*.13+t*1.7+1.3)*.7
+                + Math.sin(z*.21+t*2.3)*.35 + Math.sin(x*.31-z*.17-t*2.9)*.18);
+  const dx=x-SW.cx, dz=z-SW.cz, d2=dx*dx+dz*dz, cy=SW.cycA;
+  h *= 1 + 1.4*cy*Math.exp(-d2/4050);
+  h -= 4.5*cy*Math.exp(-d2/512);
+  for(let i=0;i<SW.surges.length;i++){ const sz=z-SW.surges[i]; h += 4.2*Math.exp(-sz*sz/648); }
+  return h + SW.flood;
+}
+
+/* --- procedural textures --- */
+function radTex(stops,size=64){
+  const c=document.createElement('canvas'); c.width=c.height=size; const g=c.getContext('2d');
+  const r=g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  stops.forEach(s=>r.addColorStop(s[0],s[1])); g.fillStyle=r; g.fillRect(0,0,size,size);
+  return new THREE.CanvasTexture(c);
+}
+function moonTex(){
+  const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  let r=g.createRadialGradient(128,128,20,128,128,128);
+  r.addColorStop(0,'rgba(170,255,210,.55)'); r.addColorStop(1,'rgba(170,255,210,0)'); g.fillStyle=r; g.fillRect(0,0,256,256);
+  r=g.createRadialGradient(118,116,6,128,128,52); r.addColorStop(0,'#f2fff4'); r.addColorStop(1,'#b5d9c2');
+  g.fillStyle=r; g.beginPath(); g.arc(128,128,52,0,7); g.fill();
+  g.fillStyle='rgba(90,130,110,.3)';
+  [[108,112,11],[145,138,14],[130,100,7],[112,150,8]].forEach(a=>{ g.beginPath(); g.arc(a[0],a[1],a[2],0,7); g.fill(); });
+  return new THREE.CanvasTexture(c);
+}
+function domeTex(){
+  const W=1024,H=512,c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,H);
+  gr.addColorStop(0,'#010305'); gr.addColorStop(.32,'#060d12'); gr.addColorStop(.47,'#15302f'); gr.addColorStop(.5,'#1f4440'); gr.addColorStop(.56,'#0b1a1c'); gr.addColorStop(1,'#050a0c');
+  g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rnd=mulberry32(77);
+  for(let i=0;i<260;i++){
+    const x=rnd()*W, y=H*(.12+rnd()*.36), rx=40+rnd()*110, ry=8+rnd()*26, dark=rnd()<.7;
+    g.fillStyle=dark?`rgba(2,6,9,${.25+rnd()*.3})`:`rgba(60,100,96,${.05+rnd()*.08})`;
+    for(const ox of [0,-W,W]){ g.beginPath(); g.ellipse(x+ox,y,rx,ry,0,0,7); g.fill(); }
+  }
+  return new THREE.CanvasTexture(c);
+}
+function sailTex(hex){
+  const c=document.createElement('canvas'); c.width=128; c.height=160; const g=c.getContext('2d');
+  g.fillStyle=hex; g.fillRect(0,0,128,160);
+  const gr=g.createLinearGradient(0,0,0,160); gr.addColorStop(0,'rgba(255,255,255,.2)'); gr.addColorStop(1,'rgba(0,0,0,.5)');
+  g.fillStyle=gr; g.fillRect(0,0,128,160);
+  g.fillStyle='#e9efe6'; g.beginPath(); g.arc(64,64,24,0,7); g.fill(); g.fillRect(51,78,26,20);
+  g.fillStyle='#0f1619'; g.beginPath(); g.arc(54,62,6.5,0,7); g.fill(); g.beginPath(); g.arc(74,62,6.5,0,7); g.fill();
+  g.beginPath(); g.moveTo(64,70); g.lineTo(60,79); g.lineTo(68,79); g.fill();
+  g.fillRect(55,90,3,8); g.fillRect(63,90,3,8); g.fillRect(71,90,3,8);
+  g.strokeStyle='#e9efe6'; g.lineWidth=8; g.lineCap='round';
+  g.beginPath(); g.moveTo(26,112); g.lineTo(102,144); g.moveTo(102,112); g.lineTo(26,144); g.stroke();
+  g.globalCompositeOperation='destination-out';          // tattered bottom edge
+  const r=mulberry32(5);
+  for(let i=0;i<9;i++){ const x=i*15+r()*6, h=6+r()*14; g.beginPath(); g.moveTo(x,160); g.lineTo(x+7,160-h); g.lineTo(x+14,160); g.fill(); }
+  return new THREE.CanvasTexture(c);
+}
+function bannerTex(){
+  const c=document.createElement('canvas'); c.width=1024; c.height=128; const g=c.getContext('2d');
+  g.font='bold 78px Segoe UI,sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.shadowColor='#3effc0'; g.shadowBlur=22; g.fillStyle='#ffe27a'; g.fillText('☠  TREASURE ISLE  ☠',512,66);
+  return new THREE.CanvasTexture(c);
+}
+
+/* --- ship model --- */
+function makeShip(hex,label,ghostMat){
+  const g=new THREE.Group(); g.rotation.order='YXZ';
+  const ghost=!!ghostMat, col=new THREE.Color(hex);
+  const mk=(c)=> ghost?ghostMat:new THREE.MeshLambertMaterial({color:c,flatShading:true});
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(3,1.5,8),mk(0x3b2412)); hull.position.y=.35; g.add(hull);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.15,.28,8.1),mk(hex)); stripe.position.y=1.0; g.add(stripe);
+  const bg=new THREE.ConeGeometry(2.12,3.6,4); bg.rotateY(Math.PI/4); bg.rotateX(-Math.PI/2);
+  const bow=new THREE.Mesh(bg,mk(0x3b2412)); bow.position.set(0,.4,-5.8); bow.scale.y=.52; g.add(bow);
+  const castle=new THREE.Mesh(new THREE.BoxGeometry(3.1,1.5,2.6),mk(0x24160b)); castle.position.set(0,1.5,2.7); g.add(castle);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,13,6),mk(0x24160b)); mast.position.set(0,6.2,-.6); g.add(mast);
+  const yard=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,6.6,5),mk(0x24160b)); yard.rotation.z=Math.PI/2; yard.position.set(0,9.1,-.6); g.add(yard);
+  const sg=new THREE.PlaneGeometry(6,7,8,8), sp=sg.attributes.position;
+  for(let i=0;i<sp.count;i++){ const x=sp.getX(i); sp.setZ(i,-(1-(x/3)*(x/3))); }
+  sg.computeVertexNormals();
+  const sail=new THREE.Mesh(sg, ghost?ghostMat:new THREE.MeshLambertMaterial({map:sailTex(hex),side:THREE.DoubleSide,transparent:true,alphaTest:.4,emissive:0x2a2a2a}));
+  sail.position.set(0,5.6,-.7); g.add(sail);
+  const s2=new THREE.Mesh(new THREE.PlaneGeometry(4.4,3.2), ghost?ghostMat:new THREE.MeshLambertMaterial({color:hex,side:THREE.DoubleSide,emissive:0x1a1a1a}));
+  s2.position.set(0,10.9,-.7); g.add(s2);
+  const flag=new THREE.Group(); flag.position.set(0,12.8,-.6);
+  const fm=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.9), ghost?ghostMat:new THREE.MeshBasicMaterial({color:hex,side:THREE.DoubleSide})); fm.position.x=.9; flag.add(fm); g.add(flag);
+  const out={g,sail,flag,light:null};
+  if(!ghost){
+    const lant=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));
+    lant.scale.set(5,5,1); lant.position.set(0,3.6,3.9); g.add(lant);
+    const lb=lant.clone(); lb.material=new THREE.SpriteMaterial({map:GLOW,color:0x66ffcc,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}); lb.scale.set(3,3,1); lb.position.set(0,1.9,-6.4); g.add(lb); out.bowLamp=lb;
+    const L=new THREE.PointLight(col,1.2,34,2); L.position.set(0,6,0); g.add(L); out.light=L;
+    const ls=labelSprite(label,hex); ls.position.y=14.8; ls.scale.set(8,2,1); g.add(ls); out.label=ls;
+  }
+  return out;
+}
+
+/* --- reusable scenery --- */
+function buildKit(){
+  const k={group:new THREE.Group()};
+  // sky: dark cloud dome + sickly moon, follows the camera
+  k.sky=new THREE.Group();
+  k.dome=new THREE.Mesh(new THREE.SphereGeometry(370,32,16),new THREE.MeshBasicMaterial({map:domeTex(),side:THREE.BackSide,fog:false,depthWrite:false}));
+  k.dome.renderOrder=-2; k.sky.add(k.dome);
+  const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex(),transparent:true,fog:false,depthWrite:false}));
+  moon.scale.set(120,120,1); moon.position.set(-60,105,-330); k.sky.add(moon);
+  k.group.add(k.sky);
+  // choppy storm sea (CPU-animated height field)
+  const CZ=130, wg=new THREE.PlaneGeometry(560,560,140,140); wg.rotateX(-Math.PI/2);
+  const pa=wg.attributes.position, nv=pa.count;
+  k.wx=new Float32Array(nv); k.wz=new Float32Array(nv);
+  for(let i=0;i<nv;i++){ k.wx[i]=pa.getX(i); k.wz[i]=pa.getZ(i)+CZ; }
+  wg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(nv*3),3));
+  k.water=new THREE.Mesh(wg,new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,flatShading:true,shininess:70,specular:0x77ccbb}));
+  k.water.position.z=CZ; k.water.frustumCulled=false; k.group.add(k.water);
+  // cyclone: spiralling funnel of particles + spray ring + dark cloud cap + flying debris
+  const soft=radTex([[0,'rgba(255,255,255,1)'],[.4,'rgba(255,255,255,.5)'],[1,'rgba(255,255,255,0)']]);
+  const C={g:new THREE.Group(),n:1500};
+  C.h=new Float32Array(C.n); C.a=new Float32Array(C.n); C.j=new Float32Array(C.n);
+  const cp=new Float32Array(C.n*3), cc=new Float32Array(C.n*3);
+  for(let i=0;i<C.n;i++){
+    const h=Math.pow(Math.random(),.8); C.h[i]=h; C.a[i]=Math.random()*6.283; C.j[i]=Math.random()-.5;
+    const v=.5-.4*h; cc[i*3]=v+.05; cc[i*3+1]=v+.12; cc[i*3+2]=v+.15;
+  }
+  const cg=new THREE.BufferGeometry(); cg.setAttribute('position',new THREE.BufferAttribute(cp,3)); cg.setAttribute('color',new THREE.BufferAttribute(cc,3));
+  C.pts=new THREE.Points(cg,new THREE.PointsMaterial({size:6,map:soft,vertexColors:true,transparent:true,opacity:.5,depthWrite:false}));
+  C.pts.frustumCulled=false; C.g.add(C.pts);
+  C.sn=450; C.sa=new Float32Array(C.sn); C.sr=new Float32Array(C.sn);
+  const sp=new Float32Array(C.sn*3);
+  for(let i=0;i<C.sn;i++){ C.sa[i]=Math.random()*6.283; C.sr[i]=6+Math.random()*22; }
+  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  C.spray=new THREE.Points(sg,new THREE.PointsMaterial({size:4,map:soft,color:0xbfd8dc,transparent:true,opacity:.5,depthWrite:false}));
+  C.spray.frustumCulled=false; C.g.add(C.spray);
+  C.caps=[];
+  for(let i=0;i<10;i++){
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:soft,color:0x0b1216,transparent:true,opacity:.9,fog:false,depthWrite:false}));
+    s.scale.set(75,60,1); C.g.add(s); C.caps.push(s);
+  }
+  C.debris=[];
+  for(let i=0;i<14;i++){
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.5,.25,2+Math.random()*2),new THREE.MeshLambertMaterial({color:0x4a3320}));
+    C.g.add(m); C.debris.push({m,h:.1+Math.random()*.7,a:Math.random()*6.283,r:8+Math.random()*16});
+  }
+  k.cyc=C; k.group.add(C.g);
+  // rain streaks (camera-relative box)
+  k.rn=1600; k.rd=new Float32Array(k.rn*3);
+  for(let i=0;i<k.rn;i++){ k.rd[i*3]=Math.random()*80-40; k.rd[i*3+1]=Math.random()*50; k.rd[i*3+2]=Math.random()*80-40; }
+  const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(k.rn*6),3));
+  k.rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0x9fc5d0,transparent:true,opacity:.32,fog:false}));
+  k.rain.frustumCulled=false; k.group.add(k.rain);
+  // lightning bolts
+  k.bolt=new THREE.Group(); k.bolt.visible=false;
+  for(let i=0;i<3;i++){
+    const bl=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(15*3),3)),
+      new THREE.LineBasicMaterial({color:0xe2f4ff,fog:false,transparent:true,opacity:i?.45:1}));
+    bl.frustumCulled=false; k.bolt.add(bl);
+  }
+  k.group.add(k.bolt);
+  // ghost wisps
+  const gg=radTex([[0,'rgba(140,255,200,1)'],[.35,'rgba(60,220,160,.45)'],[1,'rgba(60,220,160,0)']]);
+  k.wisps=[];
+  for(let i=0;i<34;i++){
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:gg,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+    s.scale.set(3.2,3.2,1); k.group.add(s);
+    k.wisps.push({s,x:Math.random()*190-95,z:40+Math.random()*200,y:1.6+Math.random()*3,ph:Math.random()*6});
+  }
+  // phantom ship drifting beside the course
+  k.ghostMat=new THREE.MeshBasicMaterial({color:0x8fffd8,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+  k.ghost=makeShip(0x8fffd8,'',k.ghostMat); k.ghost.g.scale.setScalar(1.5); k.group.add(k.ghost.g);
+  k.wakeMat=new THREE.SpriteMaterial({map:soft,color:0xcfe6e6,transparent:true,opacity:.55,depthWrite:false});
+  return k;
+}
+
+/* --- storm audio (procedural) --- */
+function brownNoise(secs){
+  const len=Math.floor(actx.sampleRate*secs), b=actx.createBuffer(1,len,actx.sampleRate), d=b.getChannelData(0); let last=0;
+  for(let i=0;i<len;i++){ last=(last+.02*(Math.random()*2-1))/1.02; d[i]=last*3.5; }
+  return b;
+}
+function startStormAudio(){
+  if(!actx||muted||stormSnd) return;
+  try{
+    const src=actx.createBufferSource(); src.buffer=brownNoise(2); src.loop=true;
+    const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=420;
+    const g=actx.createGain(); g.gain.value=0; g.gain.linearRampToValueAtTime(.35,actx.currentTime+2);
+    src.connect(f); f.connect(g); g.connect(actx.destination); src.start(); stormSnd={src,g};
+  }catch(e){}
+}
+function stopStormAudio(){
+  if(!stormSnd) return; const {src,g}=stormSnd; stormSnd=null;
+  try{ g.gain.cancelScheduledValues(actx.currentTime); g.gain.setValueAtTime(g.gain.value,actx.currentTime); g.gain.linearRampToValueAtTime(0,actx.currentTime+.6); src.stop(actx.currentTime+.7); }catch(e){}
+}
+function thunder(){
+  if(!actx||muted||!WX.on) return;
+  try{
+    const dur=2.6, src=actx.createBufferSource(); src.buffer=brownNoise(dur);
+    const f=actx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=240;
+    const g=actx.createGain(), t=actx.currentTime;
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.7,t+.06); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    src.connect(f); f.connect(g); g.connect(actx.destination); src.start(t);
+  }catch(e){}
+}
+
+
+/* --- persistent storm weather + torch (stays on for the whole hunt) --- */
+const WX = {on:false,mode:'sail',L:{age:9,on:false},nextStrike:1,f:0,t0:0,fr:0};
+scene.add(camera);
+const torch = new THREE.PointLight(0xff9a4a,0,46,2); scene.add(torch);
+const torchModel = new THREE.Group(); torchModel.visible=false;
+{
+  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.34,6),new THREE.MeshBasicMaterial({color:0x3a2412}));
+  stick.position.set(0,-.05,0);
+  const flame=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xff9a3a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));
+  flame.scale.set(.32,.32,1); flame.position.set(0,.16,0);
+  const core=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xfff0b0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));
+  core.scale.set(.13,.13,1); core.position.set(0,.15,0);
+  torchModel.add(stick,flame,core);
+  torchModel.position.set(.3,-.26,-.55); torchModel.rotation.set(-.15,0,-.12);
+  torchModel.userData={flame,core};
+  camera.add(torchModel);
+}
+function enterWeather(mode){
+  if(!kit) kit=buildKit();
+  WX.mode=mode; WX.nextStrike=.5; WX.L.on=false; kit.bolt.visible=false;
+  if(!WX.on){
+    WX.on=true; WX.t0=performance.now(); WX.fr=0;
+    scene.add(kit.group); water.visible=false;
+    scene.background=new THREE.Color(0x03070a);
+    hemi.color.set(0x4f7a88); hemi.groundColor.set(0x0a1410); sun.color.set(0x6f8fb8);
+    startStormAudio();
+  }
+  if(mode==='sail'){
+    camera.fov=62; scene.fog=new THREE.Fog(SKYC,25,175);
+    torch.intensity=0; torchModel.visible=false; kit.ghost.g.visible=true;
+  } else {
+    camera.fov=70; scene.fog=new THREE.Fog(0x0a1418,6,88);
+    torchModel.visible=true; kit.ghost.g.visible=false; kit.cyc.g.visible=false;
+    for(const w of kit.wisps){      // ghost lights drift between the trees
+      for(let i=0;i<40;i++){
+        const a=Math.random()*6.283, r=Math.sqrt(Math.random())*ISLAND_R*.9, x=Math.cos(a)*r, z=Math.sin(a)*r;
+        if(height(x,z)>LAND_MIN+.3){ w.hx=x; w.hz=z; break; }
+      }
+    }
+  }
+  camera.updateProjectionMatrix();
+}
+function leaveWeather(){
+  if(!WX.on) return;
+  WX.on=false;
+  camera.fov=70; camera.updateProjectionMatrix();
+  scene.background=new THREE.Color(SKY); scene.fog=new THREE.Fog(SKY,40,190);
+  water.visible=true;
+  hemi.color.set(0xcfeaff); hemi.groundColor.set(0x6a8a4a); hemi.intensity=.75;
+  sun.color.set(0xfff2cc); sun.intensity=.95;
+  scene.remove(kit.group);
+  kit.dome.material.color.setScalar(1); kit.cyc.pts.material.color.setScalar(1);
+  torch.intensity=0; torchModel.visible=false;
+  SW.flood=0; SW.cycA=0; SW.surges.length=0;
+  stopStormAudio();
+}
+function lightF(a){ if(a<.07) return 1; if(a<.13) return .12; if(a<.2) return .95; return Math.max(0,.6*Math.exp(-(a-.2)*7)); }
+function thunderLater(){ setTimeout(thunder,350+Math.random()*900); }
+function strike(){
+  const b=kit.bolt; WX.L.age=0; WX.L.on=true;
+  const fw=camera.getWorldDirection(new THREE.Vector3()); fw.y=0; fw.normalize();
+  const rt=new THREE.Vector3(-fw.z,0,fw.x), dist=60+Math.random()*80, side=(Math.random()-.5)*100;
+  const bx=camera.position.x+fw.x*dist+rt.x*side, bz=camera.position.z+fw.z*dist+rt.z*side;
+  b.children.forEach((ln,li)=>{
+    const a=ln.geometry.attributes.position; let x=bx+(li?(Math.random()-.5)*3:0), z=bz;
+    for(let i=0;i<15;i++){ a.setXYZ(i,x,130-i*(130/14),z); x+=(Math.random()-.5)*(i<12?14:4); z+=(Math.random()-.5)*6; }
+    a.needsUpdate=true;
+  });
+  if(race) race.jolt=Math.max(race.jolt||0,.5);
+  b.visible=true; thunderLater();
+}
+// lightning + sky/fog/light levels. In the hunt the world is nearly black between flashes.
+function stormLight(dt,t,mode){
+  const L=WX.L, hunt=mode==='hunt';
+  if(t>=WX.nextStrike){ strike(); WX.nextStrike=t+(hunt?3+Math.random()*5:1.4+Math.random()*2.6); }
+  let f=0;
+  if(L.on){ L.age+=dt; f=lightF(L.age); if(L.age>.28) kit.bolt.visible=false; if(L.age>1.4) L.on=false; }
+  WX.f=f;
+  hemi.intensity=(hunt?.16:.3)+f*(hunt?1.5:1.2);
+  sun.intensity=(hunt?.05:.22)+f*(hunt?.7:.6);
+  kit.dome.material.color.setScalar(.9+f*3);
+  const b=hunt?[.04,.085,.095]:[.07,.15,.165];
+  scene.fog.color.setRGB(b[0]+f*.4,b[1]+f*.45,b[2]+f*.5);
+  kit.cyc.pts.material.color.setScalar(1+f*2.2);
+  return f;
+}
+// choppy sea surface + foam (CPU height field)
+function stormWater(t){
+  const k=kit, wp=k.water.geometry.attributes.position, wc=k.water.geometry.attributes.color, pa=wp.array, ca=wc.array;
+  for(let i=0;i<k.wx.length;i++){
+    const h=waveH(k.wx[i],k.wz[i],t); pa[i*3+1]=h;
+    const lv=clamp((h-SW.flood)/3+.45,0,1), foam=clamp((h-SW.flood-1.5*SW.amp-1.2)/2.4,0,1)*.7;
+    ca[i*3]  =(.02+.03*lv)*(1-foam)+.5*foam;
+    ca[i*3+1]=(.10+.10*lv)*(1-foam)+.62*foam;
+    ca[i*3+2]=(.12+.11*lv)*(1-foam)+.62*foam;
+  }
+  wp.needsUpdate=true; wc.needsUpdate=true;
+}
+// rain streaks follow the camera
+function stormRain(dt,cam){
+  cam=cam||camera;
+  const k=kit, rp=k.rain.geometry.attributes.position.array, rd=k.rd, cx=cam.position.x, cyy=cam.position.y, cz=cam.position.z;
+  for(let i=0;i<k.rn;i++){
+    let lx=rd[i*3]-7*dt, ly=rd[i*3+1]-62*dt;
+    if(ly<0) ly+=50; if(lx<-40) lx+=80;
+    rd[i*3]=lx; rd[i*3+1]=ly;
+    const wx=cx+lx, wy=cyy-14+ly, wz=cz+rd[i*3+2];
+    rp[i*6]=wx; rp[i*6+1]=wy; rp[i*6+2]=wz; rp[i*6+3]=wx+.19; rp[i*6+4]=wy+1.7; rp[i*6+5]=wz;
+  }
+  k.rain.geometry.attributes.position.needsUpdate=true;
+}
+// per-frame weather while hunting on the island: storm, ghost lights and the player's flickering torch
+function huntWeather(dt){
+  if(!WX.on || WX.mode!=='hunt') return;
+  const k=kit, t=(performance.now()-WX.t0)/1000;
+  stormLight(dt,t,'hunt');
+  SW.amp=.9; SW.flood=.05; SW.surges.length=0; SW.cycA=0; SW.cx=-500; SW.cz=-500;
+  k.sky.position.copy(camera.position); k.dome.rotation.y+=dt*.008;
+  if((WX.fr++&1)===0) stormWater(t);
+  stormRain(dt);
+  const fl=1+Math.sin(t*17)*.08+Math.sin(t*7.3)*.06+(Math.random()-.5)*.07;
+  torch.position.set(camera.position.x,camera.position.y+.35,camera.position.z);
+  torch.intensity=MP.on?0:1.5*fl;
+  const u=torchModel.userData; u.flame.scale.setScalar(.32*fl); u.core.scale.setScalar(.13*fl);
+  for(const w of k.wisps){
+    if(w.hx===undefined) continue;
+    const px=w.hx+Math.sin(t*.3+w.ph)*4, pz=w.hz+Math.cos(t*.27+w.ph)*4;
+    w.s.position.set(px,height(px,pz)+1.4+Math.sin(t*1.3+w.ph)*.5,pz);
+    w.s.material.opacity=.3+.3*Math.sin(t*1.8+w.ph);
+  }
+}
+
+/* --- sailing: lifecycle --- */
+const RACE_MAX = 75;            // seconds before the storm carries every ship ashore
+const START_Z = 215;
+const SURGE_T = [7,26,45,64];   // when each flood surge starts rolling toward the island
+let race = null, sailDrag = false;
+const CAPS = [[.3,'⚓ Race to the island — the first crew ashore hunts first!'],
+              [9,'🌊 Flood surges roll in — ride them for speed!'],
+              [30,'👻 Ghost lights guide the way…']];
+
+const myShip = () => race && (race.ships.find(s=>s.def.team===race.myTeam) || race.ships[0]);
+function isCaptain(){
+  if(!race) return false;
+  if(race.opts.local) return true;
+  const me = net.players.find(p=>p.id===net.id);
+  return !!(me && me.cap);
+}
+function showCap(txt){ const c=$('rcap'); c.textContent=txt; c.className=''; void c.offsetWidth; c.className='on'; }
+function showWin(html){ const w=$('rwin'); w.innerHTML=html; w.style.opacity=1; clearTimeout(showWin.t); showWin.t=setTimeout(()=>w.style.opacity=0,3200); }
+
+// where to put a team's hunters: walk from the ship toward the island centre until we hit dry land
+function landingSpot(x,z,slot){
+  const r=Math.hypot(x,z)||1, ux=-x/r, uz=-z/r;
+  let px=x, pz=z;
+  for(let i=0;i<140;i++){ if(height(px,pz)>1.0) break; px+=ux; pz+=uz; }
+  px+=ux*2; pz+=uz*2;
+  const off=((slot||0)%4-1.5)*2.2, tx=-uz, tz=ux;
+  if(height(px+tx*off,pz+tz*off)>LAND_MIN+.2){ px+=tx*off; pz+=tz*off; }
+  return {x:px,z:pz};
+}
+
+// Crew stand on the deck (the captain at the helm, everyone else on the foredeck); crew see through their own eyes.
+const CREW_SPOTS=[[0,-3.7],[-.9,-2.9],[.9,-2.9],[0,-2.2],[-.9,-3.9],[.9,-3.9],[-1.1,-1.6],[1.1,-1.6]];
+const CREW_G={body:new THREE.CylinderGeometry(.27,.33,1.0,8),head:new THREE.SphereGeometry(.22,8,6)};
+const CREW_HEAD=new THREE.MeshLambertMaterial({color:0xffe0bd,emissive:0x442a18});
+function crewMembers(s){
+  if(race && race.opts.local) return [{id:-1,name:s.def.label,cap:true}];
+  return net.players.filter(p=>p.team===s.def.team);
+}
+const crewKey = s => crewMembers(s).map(p=>p.id+(p.cap?'*':'')).join(',');
+function buildCrew(s){
+  if(s.crew) s.crew.forEach(c=>{ s.g.remove(c.g); c.g.children[0].material.dispose(); });
+  s.crew=[]; s.station=null;
+  const mat=col=>new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.25});
+  let ci=0;
+  for(const p of crewMembers(s)){
+    const g=new THREE.Group(), body=new THREE.Mesh(CREW_G.body,mat(TEAM_COLORS[s.def.team])), head=new THREE.Mesh(CREW_G.head,CREW_HEAD);
+    body.position.y=.5; head.position.y=1.2; g.add(body,head);
+    let x,z,y;
+    if(p.cap){ x=0; z=3.4; y=2.25; } else { const sp=CREW_SPOTS[ci++%CREW_SPOTS.length]; x=sp[0]; z=sp[1]; y=1.1; }
+    g.position.set(x,y,z); g.rotation.y=p.cap?0:(Math.random()-.5)*.8;
+    const me=!race.opts.local && p.id===net.id;
+    if(me){ g.visible=false; s.station={x,y,z,cap:!!p.cap}; }   // we are looking out of these eyes
+    s.g.add(g); s.crew.push({g,p});
+  }
+  s.crewKey=crewKey(s);
+}
+function applyView(){
+  const R=race; if(!R) return;
+  camera.fov=R.view==='deck'?76:62; camera.updateProjectionMatrix();
+  const me=myShip();
+  if(me && me.label) me.label.visible=R.view!=='deck';
+  if(me && me.bowLamp) me.bowLamp.visible=R.view!=='deck';   // the lantern would be a huge blob in front of the deck camera
+  R.camInit=false; R.lookYaw=0; R.lookPitch=0;
+}
+
+function startRace(defs,seed,opts){
+  if(race) abortRace();
+  if(!kit) kit=buildKit();
+  const n=defs.length, rnd=mulberry32((seed^0x5bd1e995)>>>0), objs=new THREE.Group();
+  const ships=defs.map((d,i)=>{
+    const sh=makeShip(TEAM_COLORS[d.team],d.label); objs.add(sh.g);
+    const lane=(i-(n-1)/2)*14;
+    return Object.assign(sh,{def:d,x:lane,z:START_Z,yaw:0,v:0,tx:lane,tz:START_Z,tyaw:0,landed:false,wake:[],wakeT:0});
+  });
+  // lane buoys + floating debris (barrels/planks slow you down if you hit them)
+  const floaters=[], wm=new THREE.MeshLambertMaterial({color:0x4a3320});
+  const bg=new THREE.SphereGeometry(.7,8,6), bm=new THREE.MeshLambertMaterial({color:0x7a2a22});
+  const gl=new THREE.SpriteMaterial({map:GLOW,color:0x66ffcc,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
+  for(let z=70;z<=240;z+=24) for(const sx of [-1,1]){
+    const b=new THREE.Group(); b.add(new THREE.Mesh(bg,bm)); const s=new THREE.Sprite(gl); s.scale.set(4,4,1); s.position.y=1.3; b.add(s);
+    objs.add(b); floaters.push({o:b,x:sx*(Math.max(n,2)*7+16)+(rnd()-.5)*3,z:z+rnd()*6,off:.2,tilt:.3});
+  }
+  const plank=new THREE.BoxGeometry(.35,.18,2.6), barrel=new THREE.CylinderGeometry(.5,.5,.95,8);
+  for(let i=0;i<46;i++){
+    const m=new THREE.Mesh(rnd()<.6?plank:barrel,wm); m.rotation.y=rnd()*6; objs.add(m);
+    floaters.push({o:m,x:(rnd()-.5)*220,z:62+rnd()*130,off:.1,tilt:.5,spin:(rnd()-.5)*.4,debris:true,hit:0});
+  }
+  // treasure beacon so everyone can see which way the island is
+  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,120,10,1,true),
+    new THREE.MeshBasicMaterial({color:0x66ffcc,transparent:true,opacity:.22,fog:false,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  beacon.position.set(0,60,-1); objs.add(beacon);
+
+  race={t0:Date.now(),ships,objs,floaters,beacon,n,opts:opts||{},myTeam:(opts&&opts.myTeam)||0,
+        nextStrike:1.1,cap:-1,boardT:0,sendT:0,camOff:0,camYaw:0,helpKey:'',lastWarn:-99,danger:0,bump:0,
+        landing:false,ending:false,camPos:new THREE.Vector3(),camLook:new THREE.Vector3(),camInit:false,tmpP:new THREE.Vector3(),tmpL:new THREE.Vector3(),
+        L:{age:9,on:false},f:0};
+  race.camYaw=0;
+  enterWeather('sail'); scene.add(objs);
+  Object.assign(race,{multi:!!(opts&&opts.multi),landCount:0,allDoneT:0,lookYaw:0,lookPitch:0,jolt:0,nextJolt:4+Math.random()*4,crewT:0,splash:0,
+                      qLook:new THREE.Quaternion(),eLook:new THREE.Euler(),tmpV:new THREE.Vector3()});
+  race.view=isCaptain()?'chase':'deck';       // crew ride on deck; the captain starts with the chase camera
+  ships.forEach(buildCrew); applyView();
+  if(race.multi){      // every team sails at once on one screen, each with its own keys
+    ships.forEach((sh,i)=>{ sh.ctl=KEYSETS[defs[i].team]; });
+    race.view='chase'; camera.fov=66; camera.updateProjectionMatrix(); $('rarrow').style.display='none';
+  }
+  $('hudroot').style.display='none'; $('board').style.display='none';
+  $('race').style.display='block'; $('rwin').style.opacity=0; $('rcap').className=''; $('rhelp').style.display=''; $('rarrow').style.display='';
+  $('rfade').style.transition='none'; $('rfade').style.opacity=1; void $('rfade').offsetWidth;
+  $('rfade').style.transition=''; $('rfade').style.opacity=0;
+  state='race';
+}
+function leaveStorm(full){
+  scene.remove(race.objs);
+  race.objs.traverse(o=>{
+    if(o.geometry && !o.isSprite) o.geometry.dispose();
+    const m=o.material; if(!m||m===kit.wakeMat) return;
+    if(m.map && m.map!==GLOW) m.map.dispose();
+    m.dispose();
+  });
+  $('race').style.display='none'; sailDrag=false;
+  if(full) leaveWeather();
+}
+// the team is ashore: fade out of the storm and hand over to the hunt
+function finishRace(spotOv){
+  const R=race; if(!R||R.ending) return;
+  R.ending=true;
+  const go=()=>{
+    if(race!==R) return;
+    const s=myShip(), slot=R.opts.slot?R.opts.slot():0, spot=spotOv||landingSpot(s.x,s.z,slot), cb=R.opts.done;
+    leaveStorm(false); race=null;
+    if(cb) cb(spot);
+    setTimeout(()=>{ $('rfade').style.opacity=0; },60);
+  };
+  if(spotOv) go();                                  // we already ran ashore on screen: no cut needed
+  else { $('rfade').style.opacity=1; setTimeout(go,650); }
+}
+function abortRace(){
+  if(!race) return;
+  leaveStorm(true); race=null; $('rfade').style.opacity=0;
+}
+// the ship's bow touched the beach
+function landSail(s){
+  const R=race; if(!R||R.ending) return;
+  if(R.multi){
+    if(s.landing||s.landed) return;
+    s.landing=true; s.v=0; s.landOrder=++R.landCount;
+    showWin(`\u2693 <span style="color:${TEAM_COLORS[s.def.team]}">${esc(s.def.label)}</span> landed${s.landOrder===1?' first':''}!`);
+    fanfare(); startDisembark(s); return;
+  }
+  if(R.landing) return;
+  R.landing=true; s.v=0;
+  if(R.opts.local){ s.landed=true; showCap('⚓ Landed! Find the treasure!'); fanfare(); startDisembark(s); }
+  else { showCap('⚓ Landing…'); send({t:'arrive'}); }   // the server answers with 'landed'
+}
+
+/* --- landfall: every team's crew jumps off the ship and runs up the beach --- */
+const RUN_SPEED=7.5;
+function startDisembark(s){
+  const R=race;
+  if(!R || s.dis) return;
+  if(!s.crew || !s.crew.length){ s.landed=true; s.forced=true; if(!R.multi && s===myShip() && !R.ending) finishRace(); return; }
+  s.landed=true; s.v=0;
+  const sy=Math.sin(s.yaw), cy=Math.cos(s.yaw), mine=(!R.multi && s===myShip()), myId=R.opts.local?-1:net.id;
+  let bx=s.x-sy*7.8, bz=s.z-cy*7.8;                                   // a point on the sand just past the bow
+  for(let i=0;i<10 && height(bx,bz)<-.2;i++){ bx-=sy; bz-=cy; }
+  const figs=s.crew.map((c,k)=>{
+    const off=((k%4)-1.5)*1.3, isMe=mine && c.p.id===myId;
+    return {g:c.g,k,isMe,delay:isMe?0:.15+k*.2,st:0,B:{x:bx+cy*off,z:bz-sy*off},F:landingSpot(s.x,s.z,k)};
+  });
+  if(mine && !figs.some(f=>f.isMe)) figs[0].isMe=true;
+  s.dis={t0:(Date.now()-R.t0)/1000,figs,camOn:false,cam:{x:0,y:0,z:0,yaw:s.yaw,pitch:0},done:false};
+  if(mine){
+    enterWeather('hunt');                                              // torch lights up as we leap
+    showCap('\u2693 Landfall! Jump ashore!');
+    $('rhelp').style.display='none'; $('rarrow').style.display='none';
+    setTimeout(()=>{ if(race===R && !R.ending) finishRace(); },7000);   // safety net
+  }
+}
+function updateDisembark(s,dt,t){
+  const D=s.dis, R=race, td=t-D.t0;
+  for(const f of D.figs){
+    const ft=td-f.delay, g=f.g;
+    if(f.st===0){
+      if(ft<0) continue;
+      s.g.updateMatrixWorld(true);
+      const wp=g.getWorldPosition(new THREE.Vector3());
+      s.g.remove(g); g.position.copy(wp); R.objs.add(g);                // leave the ship: now in world space
+      f.sx=wp.x; f.sy=wp.y; f.sz=wp.z; f.by=height(f.B.x,f.B.z);
+      const dist=Math.hypot(f.B.x-wp.x,f.B.z-wp.z);
+      f.JD=.7+dist*.04; f.arc=1.2+dist*.18;
+      f.rd=Math.hypot(f.F.x-f.B.x,f.F.z-f.B.z);
+      f.yawRun=f.rd>.1?Math.atan2(-(f.F.x-f.B.x),-(f.F.z-f.B.z)):s.yaw;
+      f.yawJump=Math.atan2(-(f.B.x-wp.x),-(f.B.z-wp.z));
+      f.st=1; if(f.isMe){ D.camOn=true; g.visible=false; }
+      tone(300,.12,'triangle',.07);
+    }
+    if(f.st===1){          // the leap
+      const u=clamp(ft/f.JD,0,1);
+      f.x=f.sx+(f.B.x-f.sx)*u; f.z=f.sz+(f.B.z-f.sz)*u;
+      f.y=f.sy+(f.by-f.sy)*u+f.arc*Math.sin(Math.PI*u);
+      f.yaw=f.yawJump; f.pitch=-.2*Math.sin(Math.PI*u);
+      if(u>=1){ f.st=2; if(f.isMe) tone(140,.18,'sine',.14); }
+    }
+    if(f.st===2){          // sprint inland
+      const rt=ft-f.JD, w=f.rd<.1?1:clamp(rt*RUN_SPEED/f.rd,0,1);
+      f.x=f.B.x+(f.F.x-f.B.x)*w; f.z=f.B.z+(f.F.z-f.B.z)*w;
+      f.y=height(f.x,f.z)+(w<1?Math.abs(Math.sin(rt*13))*.12:0);
+      f.yaw=f.yawRun; f.pitch=w<1?Math.sin(rt*13)*.025:0;
+      if(w>=1) f.st=3;
+    }
+    if(f.st>=1) { g.position.set(f.x,f.y,f.z); g.rotation.set(f.st===2?.12:0,f.yaw,0); }
+    if(f.isMe && f.st>=1){
+      const c=D.cam; c.x=f.x; c.y=f.y+1.65; c.z=f.z;
+      const dy=((f.yaw-c.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+      c.yaw+=dy*(1-Math.exp(-dt*6)); c.pitch=f.pitch;
+      if(f.st===3) D.done=true;
+    }
+  }
+}
+
+/* --- ship handling --- */
+function stepShip(s,dt,t){
+  const R=race, K=keys, c=s.ctl;
+  const up=c?K[c.up]:(K.KeyW||K.ArrowUp), dn=c?K[c.down]:(K.KeyS||K.ArrowDown), lf=c?K[c.left]:(K.KeyA||K.ArrowLeft), rt=c?K[c.right]:(K.KeyD||K.ArrowRight);
+  const vmax=(c?K[c.boost]:(K.ShiftLeft||K.ShiftRight))?15.5:12.5;
+  if(up) s.v+=6.5*dt; else s.v-=1.6*dt;
+  if(dn) s.v-=10*dt;
+  s.v=clamp(s.v,0,vmax);
+  s.yaw+=((lf?1:0)-(rt?1:0))*(.4+.8*Math.min(1,s.v/6))*dt;
+  let fx=0,fz=0;
+  // cyclone: swirls and sucks ships in, scrambling the helm
+  const dx=s.x-SW.cx, dz=s.z-SW.cz, d=Math.hypot(dx,dz)||1;
+  if(d<30){
+    const q=(1-d/30)*SW.cycA;
+    fx+=(-dz/d)*14*q-(dx/d)*7*q; fz+=(dx/d)*14*q-(dz/d)*7*q;
+    s.v*=Math.max(0,1-q*3*dt); s.yaw+=Math.sin(t*5)*q*dt*2.5;
+    R.danger=Math.max(R.danger,q);
+  }
+  // flood surges: surf the wave toward the island
+  for(const sz of SW.surges){ const ds=Math.abs(s.z-sz); if(ds<16) fz-=11*(1-ds/16); }
+  // debris
+  for(const fl of R.floaters){
+    if(!fl.debris) continue;
+    if(fl.hit>0){ fl.hit-=dt; continue; }
+    const ex=s.x-fl.x, ez=s.z-fl.z;
+    if(ex*ex+ez*ez<7){ fl.hit=1.2; s.v*=.5; R.bump=.5; R.jolt=Math.max(R.jolt,.9); tone(110,.2,'sawtooth',.1); }
+  }
+  // don't ram other ships
+  for(const o of R.ships){
+    if(o===s) continue;
+    const ex=s.x-o.x, ez=s.z-o.z, dd=Math.hypot(ex,ez);
+    if(dd<5.5 && dd>.01){ s.x+=ex/dd*(5.5-dd)*.6; s.z+=ez/dd*(5.5-dd)*.6; s.v*=Math.max(0,1-3*dt); }
+  }
+  s.x+=(-Math.sin(s.yaw)*s.v+fx)*dt; s.z+=(-Math.cos(s.yaw)*s.v+fz)*dt;
+  s.x=clamp(s.x,-235,235); s.z=clamp(s.z,-235,250);
+  const bx=s.x-Math.sin(s.yaw)*5.6, bz=s.z-Math.cos(s.yaw)*5.6;
+  if(height(bx,bz)>-.3 || height(s.x,s.z)>-.3) landSail(s);
+}
+
+function updateRace(dt){
+  const R=race, k=kit, n=R.n, t=(Date.now()-R.t0)/1000, me=(race.multi?leaderShip(race):myShip());
+  const captain=isCaptain(), local=!!R.opts.local;
+
+  // storm state (same on every client: driven by time since the race began)
+  SW.t=t; SW.amp=.75+.55*smooth(0,30,t);
+  SW.cx=70*Math.sin(t*.14-1.2); SW.cz=135+45*Math.sin(t*.09+.5);
+  SW.cycA=smooth(.3,2.3,t); SW.flood=Math.min(1.2,t*.025);
+  SW.surges.length=0;
+  for(const ts of SURGE_T){ const z=290-(t-ts)*17.5; if(t>ts && z>10) SW.surges.push(z); }
+
+  const f=stormLight(dt,t,WX.mode); R.f=f;
+  if(WX.mode==='hunt'){      // we've jumped ashore: the torch is lit
+    const fl=1+Math.sin(t*17)*.08+Math.sin(t*7.3)*.06+(Math.random()-.5)*.07;
+    torch.position.set(camera.position.x,camera.position.y+.35,camera.position.z); torch.intensity=1.5*fl;
+    const u=torchModel.userData; u.flame.scale.setScalar(.32*fl); u.core.scale.setScalar(.13*fl);
+  }
+
+  // ships
+  R.danger=0; R.bump=Math.max(0,R.bump-dt);
+  R.jolt=Math.max(0,R.jolt-dt*1.1); R.nextJolt-=dt;
+  if(R.nextJolt<=0){ R.jolt=Math.max(R.jolt,.35+Math.random()*.4); R.nextJolt=4+Math.random()*6; }   // unexpected lurches
+  R.crewT-=dt;
+  if(R.crewT<=0){ R.crewT=.5; for(const sh of R.ships) if(!sh.dis && crewKey(sh)!==sh.crewKey) buildCrew(sh); }
+  for(const s of R.ships){
+    const mine=R.multi?(!s.landed && !s.landing && !R.ending):(s===me && captain && !s.landed && !R.landing && !R.ending);
+    if(mine) stepShip(s,dt,t);
+    else if(!local && !s.landed){
+      const kk=1-Math.exp(-dt*9), ox=s.x, oz=s.z;
+      s.x+=(s.tx-s.x)*kk; s.z+=(s.tz-s.z)*kk;
+      const dy=((s.tyaw-s.yaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI; s.yaw+=dy*kk;
+      s.v=Math.hypot(s.x-ox,s.z-oz)/Math.max(dt,.001);
+    } else { s.v*=Math.max(0,1-3*dt); }
+    if(mine && !local){ R.sendT-=dt; if(R.sendT<=0){ send({t:'ship',x:+s.x.toFixed(2),z:+s.z.toFixed(2),yaw:+s.yaw.toFixed(3)}); R.sendT=.1; } }
+    // pose on the waves
+    const sy=Math.sin(s.yaw), cy=Math.cos(s.yaw), rx=cy, rz=-sy;
+    const hb=waveH(s.x-sy*4,s.z-cy*4,t), hs=waveH(s.x+sy*4,s.z+cy*4,t), hl=waveH(s.x-rx*2,s.z-rz*2,t), hr=waveH(s.x+rx*2,s.z+rz*2,t);
+    const dxC=s.x-SW.cx, dzC=s.z-SW.cz, dC=Math.hypot(dxC,dzC)||1, near=clamp(1-(dC-16)/30,0,1)*SW.cycA;
+    s.g.position.set(s.x,(hb+hs+hl+hr)/4-.15,s.z);
+    s.g.rotation.x=Math.atan2(hb-hs,8)*.9+Math.sin(t*3.1)*.12*near;
+    s.g.rotation.z=Math.atan2(hr-hl,4)*.9+Math.sin(t*2.3)*.3*near;
+    s.g.rotation.y=s.yaw;
+    if(s===me || R.multi){   // our ship pitches and rolls harder: swell, jolts and the cyclone's grip
+      s.g.rotation.z+=R.jolt*.22*Math.sin(t*10)+Math.sin(t*.9+1)*.04*SW.amp;
+      s.g.rotation.x+=R.jolt*.12*Math.sin(t*8.3);
+    }
+    if(s.crew && !s.dis) s.crew.forEach((c,i)=>{ c.g.rotation.z=Math.sin(t*2.1+i*1.7)*.05; });
+    if(s.dis){
+      updateDisembark(s,dt,t);
+      if(!R.multi && s===me && s.dis.done && !R.ending) finishRace({x:s.dis.cam.x,z:s.dis.cam.z,yaw:s.dis.cam.yaw});   // seamless: we are already standing there
+    }
+    s.sail.scale.z=1+.25*Math.sin(t*2.4+s.def.team); s.flag.rotation.y=Math.sin(t*7+s.def.team)*.5;
+    s.light.intensity=.7+f*.5;
+    // foam wake
+    s.wakeT-=dt;
+    if(s.wakeT<=0 && s.v>1.5){
+      s.wakeT=.05; const w=new THREE.Sprite(k.wakeMat);
+      w.position.set(s.x+sy*4.6+(Math.random()-.5)*2,s.g.position.y+.3,s.z+cy*4.6); w.userData={age:0,vx:(Math.random()-.5)*2};
+      R.objs.add(w); s.wake.push(w);
+    }
+    for(let i=s.wake.length-1;i>=0;i--){
+      const w=s.wake[i], ud=w.userData; ud.age+=dt/1.1;
+      if(ud.age>=1){ R.objs.remove(w); s.wake.splice(i,1); continue; }
+      w.position.x+=ud.vx*dt; w.position.y=waveH(w.position.x,w.position.z,t)+.25;
+      const sc=(1-ud.age)*4.5; w.scale.set(sc,sc,1);
+    }
+  }
+  // the storm forces a landing if nobody makes it (local mode; the server does this online)
+  if(local && !R.multi && t>RACE_MAX && !R.landing){ R.landing=true; me.landed=true; showCap('🌊 The storm throws you ashore!'); setTimeout(finishRace,700); }
+
+  // one screen, every ship: when the storm hits, stragglers are thrown ashore; when all are ashore the hunt begins
+  if(R.multi){
+    if(t>RACE_MAX) for(const sh of R.ships) if(!sh.landed && !sh.landing){ sh.landing=true; sh.landed=true; sh.forced=true; sh.landOrder=++R.landCount; }
+    if(R.ships.every(sh=>sh.forced || (sh.dis && sh.dis.figs.every(f=>f.st===3)))){
+      R.allDoneT+=dt;
+      if(R.allDoneT>1.2 && !R.ending) finishRace(R.ships.map(sh=>{ const sp=landingSpot(sh.x,sh.z,0); return {x:sp.x,z:sp.z,place:sh.landOrder}; }));
+    }
+  }
+
+  // crew (not steering) still feel the cyclone's grip as shudders and spray
+  { const d=Math.hypot(me.x-SW.cx,me.z-SW.cz), q=Math.max(0,1-d/30)*SW.cycA; R.danger=Math.max(R.danger,q); }
+
+  // floaters ride the waves
+  for(const fl of R.floaters){
+    fl.o.position.set(fl.x,waveH(fl.x,fl.z,t)+fl.off,fl.z);
+    fl.o.rotation.x=Math.sin(t*1.7+fl.x)*fl.tilt; fl.o.rotation.z=Math.cos(t*1.4+fl.z)*fl.tilt;
+    if(fl.spin) fl.o.rotation.y+=fl.spin*dt;
+  }
+  R.beacon.material.opacity=.2+.08*Math.sin(t*2);
+
+  // ghost ship + wisps
+  const gx=70+Math.sin(t*.25)*5, gz=150-t*1.2;
+  k.ghost.g.position.set(gx,waveH(gx,gz,t)+.3,gz); k.ghost.g.rotation.z=.12+Math.sin(t*.8)*.06; k.ghost.g.rotation.x=Math.sin(t*.9)*.07;
+  k.ghostMat.opacity=.17+.13*Math.sin(t*1.3)+f*.4;
+  for(const w of k.wisps){
+    w.z-=dt*1.4; if(w.z<30) w.z+=220;
+    const px=w.x+Math.sin(t*.5+w.ph)*3;
+    w.s.position.set(px,waveH(px,w.z,t)+w.y+Math.sin(t*1.3+w.ph)*.7,w.z);
+    w.s.material.opacity=.35+.35*Math.sin(t*1.8+w.ph);
+  }
+
+  // cyclone
+  const C=k.cyc; C.g.visible=SW.cycA>.01; C.g.position.set(SW.cx,-3,SW.cz);
+  if(C.g.visible){
+    C.pts.material.opacity=.5*SW.cycA; C.spray.material.opacity=.5*SW.cycA;
+    const pa=C.pts.geometry.attributes.position.array;
+    for(let i=0;i<C.n;i++){
+      const h=C.h[i], r=3+Math.pow(h,1.6)*40+C.j[i]*(2+h*10), ang=C.a[i]+t*(2.6-1.6*h);
+      pa[i*3]=Math.cos(ang)*r+Math.sin(h*4+t*.9)*h*9; pa[i*3+1]=h*115; pa[i*3+2]=Math.sin(ang)*r+Math.cos(h*3+t*.7)*h*6;
+    }
+    C.pts.geometry.attributes.position.needsUpdate=true;
+    const sa=C.spray.geometry.attributes.position.array;
+    for(let i=0;i<C.sn;i++){
+      const ang=C.sa[i]+t*(3.4-C.sr[i]*.06), r=C.sr[i]+Math.sin(t*2+i)*1.5;
+      sa[i*3]=Math.cos(ang)*r; sa[i*3+1]=1+(i%9)*.8+Math.abs(Math.sin(t*3+i))*2; sa[i*3+2]=Math.sin(ang)*r;
+    }
+    C.spray.geometry.attributes.position.needsUpdate=true;
+    C.caps.forEach((s,i)=>{ const a=i*.63+t*.35; s.position.set(Math.cos(a)*(28+(i%3)*7),116+(i%2)*6,Math.sin(a)*(28+(i%3)*7)); s.material.opacity=.9*SW.cycA; });
+    for(const d of C.debris){
+      const a=d.a+t*(2.2-d.h*1.3), r=3+Math.pow(d.h,1.6)*40*.9+d.r*.2;
+      d.m.position.set(Math.cos(a)*r,d.h*115,Math.sin(a)*r); d.m.rotation.set(t*3+d.a,t*2,t);
+    }
+  }
+  k.sky.position.copy(camera.position); k.dome.rotation.y+=dt*.008;
+
+  stormWater(t);
+
+  // captions + hazard warnings
+  for(let i=R.cap+1;i<CAPS.length;i++) if(t>=CAPS[i][0]){ R.cap=i; showCap(CAPS[i][1]); }
+  if(t-R.lastWarn>8 && !R.ending && !me.dis && !R.multi){
+    const dC=Math.hypot(me.x-SW.cx,me.z-SW.cz);
+    if(dC<50){ showCap('🌪 Cyclone! Steer clear!'); R.lastWarn=t; strike(); }
+    else for(const sz of SW.surges) if(sz>me.z && sz-me.z<45){ showCap('🌊 Surge behind you — ride it!'); R.lastWarn=t; break; }
+  }
+
+  // help panel + island arrow
+  const capName=(net.players.find(p=>p.team===R.myTeam&&p.cap)||{name:'Your captain'}).name;
+  const hk=(captain?'c':'k'+capName)+(R.opts.local?'L':'');
+  if(R.multi){ if(!R.helpSet){ R.helpSet=1; $('rhelp').innerHTML=multiLegend(); } }
+  else if(hk!==R.helpKey){
+    R.helpKey=hk;
+    $('rhelp').innerHTML = captain
+      ? '⚓ <b>YOU ARE THE CAPTAIN</b><br><b>W / S</b> sail &amp; brake &nbsp; <b>A / D</b> steer &nbsp; <b>Shift</b> boost<br><b>V</b> switch to the deck view &nbsp; Drag the mouse to look. Reach <b>any beach!</b>'
+      : `👥 <b>ON DECK</b> — <b>${esc(capName)}</b> is at the helm.<br>Hold on! Drag the mouse to look around, <b>V</b> for the outside view. Call out the cyclone and surges!`;
+  }
+  const dW=camera.getWorldDirection(R.tmpV), cyw=Math.atan2(-dW.x,-dW.z), fxv=-Math.sin(cyw), fzv=-Math.cos(cyw), rxv=Math.cos(cyw), rzv=-Math.sin(cyw);
+  const ang=Math.atan2(-me.x*rxv-me.z*rzv, -me.x*fxv-me.z*fzv);
+  $('rarr').style.transform=`rotate(${ang-Math.PI/2}rad)`;
+
+  // standings
+  R.boardT-=dt;
+  if(R.boardT<=0){
+    R.boardT=.15;
+    const dist=s=>Math.max(0,Math.round(Math.hypot(s.x,s.z)-58));
+    const placeOf=s=>(net.landed&&net.landed.get(s.def.team))||(s.landed?1:0);
+    const ord=[...R.ships].sort((a,b)=>{ const pa=placeOf(a), pb=placeOf(b); if(pa&&pb) return pa-pb; if(pa||pb) return pa?-1:1; return dist(a)-dist(b); });
+    const left=Math.max(0,Math.ceil(RACE_MAX-t));
+    $('rboard').innerHTML=`<h4>⚓ Race to the island · storm landfall ${fmt(left)}</h4>`+ord.map((s,i)=>{
+      const p=placeOf(s);
+      return `<div class="r" style="color:${TEAM_COLORS[s.def.team]}"><span class="dot"></span><b>${i+1}</b><span style="color:#fff">${esc(s.def.label)}${s===me?' ★':''}</span><span style="margin-left:auto;color:#cfe">${p?'⚓ landed':dist(s)+' m'}</span></div>`;
+    }).join('');
+  }
+
+  const prox=Math.min(1,SW.surges.reduce((m,z)=>Math.max(m,Math.exp(-Math.pow(me.z-z,2)/500)),0));
+  if(R.multi){
+    // shared screen: one camera frames every ship
+    let cx=0,cz=0; for(const sh of R.ships){ cx+=sh.x; cz+=sh.z; } cx/=n; cz/=n;
+    let sp=0; for(const sh of R.ships) sp=Math.max(sp,Math.hypot(sh.x-cx,sh.z-cz));
+    const P=R.tmpP, Lk=R.tmpL;
+    P.set(cx,14+sp*.6,cz+28+sp*1.2); Lk.set(cx,3,cz-6);
+    P.y=Math.max(P.y,waveH(P.x,P.z,t)+3,height(P.x,P.z)+2.5);
+    if(!R.camInit){ R.camInit=true; R.camPos.copy(P); R.camLook.copy(Lk); }
+    else { const kk=1-Math.exp(-dt*3); R.camPos.lerp(P,kk); R.camLook.lerp(Lk,kk); }
+    const sh2=.05+R.jolt*.12+f*.05;
+    camera.position.set(R.camPos.x+(Math.random()-.5)*sh2,R.camPos.y+(Math.random()-.5)*sh2,R.camPos.z+(Math.random()-.5)*sh2);
+    camera.lookAt(R.camLook);
+    camera.rotation.z+=Math.sin(t*.9)*.02*SW.amp;
+  } else if(me.dis && me.dis.camOn){
+    // jumping off the ship and running up the beach, first person
+    const c=me.dis.cam, kk=1-Math.exp(-dt*9);
+    R.eLook.set(c.pitch,c.yaw,Math.sin(t*14)*.008,'YXZ'); R.qLook.setFromEuler(R.eLook);
+    R.tmpP.set(c.x,c.y,c.z); camera.position.lerp(R.tmpP,kk); camera.quaternion.slerp(R.qLook,kk);
+  } else if(R.view==='deck'){
+    // first person, standing on the ship: the camera rides every pitch, roll, jolt and cyclone shudder
+    me.g.updateMatrixWorld(true);
+    const st=(me.station&&!me.station.cap)?me.station:{x:0,y:1.1,z:-3.8};
+    const eye=R.tmpP.set(st.x,st.y+1.65,st.z); me.g.localToWorld(eye);
+    const sh=.015+prox*.08+R.danger*.12+R.bump*.2+f*.02;
+    camera.position.set(eye.x+(Math.random()-.5)*sh,eye.y+(Math.random()-.5)*sh,eye.z+(Math.random()-.5)*sh);
+    R.eLook.set(R.lookPitch,R.lookYaw,Math.sin(t*1.1)*.02+(Math.random()-.5)*R.danger*.06,'YXZ');
+    R.qLook.setFromEuler(R.eLook);
+    camera.quaternion.copy(me.g.quaternion).multiply(R.qLook);
+  } else {
+    // chase camera on our team's ship (drag the mouse to look around)
+    const dyaw=((me.yaw-R.camYaw+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+    R.camYaw+=dyaw*(1-Math.exp(-dt*3));
+    if(!sailDrag) R.camOff*=Math.exp(-dt*1.2);
+    const cy=R.camYaw+R.camOff, P=R.tmpP, Lk=R.tmpL, py=me.g.position.y;
+    P.set(me.x+Math.sin(cy)*22,py+9,me.z+Math.cos(cy)*22);
+    Lk.set(me.x-Math.sin(cy)*12,py+4,me.z-Math.cos(cy)*12);
+    P.y=Math.max(P.y,waveH(P.x,P.z,t)+2.4,height(P.x,P.z)+2.5);
+    if(!R.camInit){ R.camInit=true; R.camPos.copy(P); R.camLook.copy(Lk); }
+    else { const kk=1-Math.exp(-dt*8); R.camPos.lerp(P,kk); R.camLook.lerp(Lk,kk); }
+    const sh=.05+.25*prox+R.danger*.5+R.bump*.8+f*.08;
+    camera.position.set(R.camPos.x+(Math.random()-.5)*sh,R.camPos.y+(Math.random()-.5)*sh,R.camPos.z+(Math.random()-.5)*sh);
+    camera.lookAt(R.camLook);
+    camera.rotation.z+=Math.sin(t*.9)*.025*SW.amp;
+  }
+  // spray hitting the "lens" when waves crash over the ship
+  const spl=R.view==='deck'?clamp(R.bump*1.4+prox*.5+R.danger*.6+R.jolt*.45,0,.85):0;
+  R.splash+=(spl-R.splash)*Math.min(1,dt*6); $('rsplash').style.opacity=R.splash.toFixed(2);
+
+  stormRain(dt);
+}
+
+// steering input + mouse look while sailing
+addEventListener('mousedown',()=>{ if(state==='race') sailDrag=true; });
+addEventListener('mouseup',()=>{ sailDrag=false; });
+addEventListener('mousemove',e=>{
+  if(state!=='race' || !race || !sailDrag) return;
+  if(race.view==='deck'){ race.lookYaw=clamp(race.lookYaw-e.movementX*.004,-3,3); race.lookPitch=clamp(race.lookPitch-e.movementY*.004,-1.1,1.1); }
+  else race.camOff=clamp(race.camOff-e.movementX*.006,-3.1,3.1);
+});
+
+
+
+/* ================= LOCAL TEAM RACE: every team on one screen ================= */
+// Everyone sails at once (one shared camera, each team has its own keys), then the screen splits
+// and every team hunts at the same time in its own viewport. Chests go to whoever opens them first.
+const KEYSETS=[
+  {up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',act:'KeyE',boost:'KeyQ',lab:'W A S D \u00b7 E'},
+  {up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',act:'Enter',boost:'ShiftRight',lab:'Arrows \u00b7 Enter'},
+  {up:'KeyI',down:'KeyK',left:'KeyJ',right:'KeyL',act:'KeyO',boost:'KeyU',lab:'I J K L \u00b7 O'},
+  {up:'KeyT',down:'KeyG',left:'KeyF',right:'KeyH',act:'KeyY',boost:'KeyR',lab:'T F G H \u00b7 Y'}
+];
+const BONUS=[60,40,20,0];       // first ship ashore gets a head-start bonus
+const MP={on:false,players:[],over:false,endT:0,layoutKey:'',mm:null};
+const keyName=c=>c==='ShiftRight'?'Right Shift':c.replace('Key','');
+function multiLegend(){
+  return '<b>EVERYONE SAILS AT ONCE</b><br>'+game.teams.map((n,i)=>`<span style="color:${TEAM_COLORS[i]}">${esc(n)}</span>: ${esc(KEYSETS[i].lab.split(' \u00b7 ')[0])} <small>(${keyName(KEYSETS[i].boost)} = boost)</small>`).join('<br>');
+}
+const leaderShip = R => R.ships.reduce((a,b)=>Math.hypot(a.x,a.z)<=Math.hypot(b.x,b.z)?a:b);
+const chestDist = c => {
+  if(MP.on) return MP.players.reduce((m,p)=>Math.min(m,Math.hypot(c.x-p.x,c.z-p.z)),1e9);
+  return Math.hypot(c.x-camera.position.x,c.z-camera.position.z);
+};
+
+function startLocalMulti(){
+  leaveOnline();
+  game.mode='multi'; game.multi=true; game.results=[]; game.seed=newSeed();
+  setupRound();                                   // island, chests, pickups (same for every team)
+  hideScreen(); initAudio();
+  const defs=game.teams.map((n,i)=>({team:i,label:n}));
+  startRace(defs,game.seed,{local:true,multi:true,myTeam:0,done:mpBegin});
+}
+
+// all ships are ashore: split the screen and let every team hunt
+function mpBegin(spots){
+  enterWeather('hunt'); torch.intensity=0;
+  const n=game.teams.length;
+  MP.on=true; MP.over=false; MP.endT=0; MP.players=[]; MP.layoutKey='';
+  game.timeTotal=game.timeLeft=DIFF[game.diff].time;
+  for(let i=0;i<n;i++){
+    const sp=spots[i]||{x:0,z:30,place:n}, bonus=BONUS[(sp.place||n)-1]||0;
+    const p={team:i,name:game.teams[i],ctl:KEYSETS[i],x:sp.x,z:sp.z,yaw:Math.atan2(sp.x,sp.z),y:height(sp.x,sp.z)+1.7,
+             score:bonus,found:0,boostT:0,hintT:0,toast:bonus?'\u2693 landing bonus +'+bonus:'',toastT:bonus?3:0,near:null};
+    p.cam=i===0?camera:new THREE.PerspectiveCamera(70,1,.1,400);
+    p.cam.rotation.order='YXZ'; if(i>0) scene.add(p.cam);
+    if(i===0) p.torchModel=torchModel;
+    else { const m=torchModel.clone(); m.userData={flame:m.children[1],core:m.children[2]}; m.visible=false; p.cam.add(m); p.torchModel=m; }
+    p.light=new THREE.PointLight(0xff9a4a,1.5,46,2); scene.add(p.light);
+    addAvatar({id:'mp'+i,name:p.name,team:i});
+    const a=net.avatars.get('mp'+i); a.init=true; a.tx=p.x; a.tz=p.z; a.tyaw=p.yaw; a.g.position.set(p.x,height(p.x,p.z),p.z);
+    p.avatar=a; MP.players.push(p);
+  }
+  mpBuildHud();
+  $('hudroot').style.display='none'; $('board').style.display='none';
+  state='mphunt'; paused=false;
+}
+function mpRects(n,W,H){
+  if(n<=2) return [{x:0,y:0,w:W/2,h:H},{x:W/2,y:0,w:W/2,h:H}];
+  if(n===3) return [{x:0,y:0,w:W/2,h:H/2},{x:W/2,y:0,w:W/2,h:H/2},{x:0,y:H/2,w:W,h:H/2}];
+  return [{x:0,y:0,w:W/2,h:H/2},{x:W/2,y:0,w:W/2,h:H/2},{x:0,y:H/2,w:W/2,h:H/2},{x:W/2,y:H/2,w:W/2,h:H/2}];
+}
+function mpBuildHud(){
+  const box=$('mp'); box.style.display='block';
+  box.innerHTML='<div id="mptime">0:00</div><canvas id="mpmap" width="132" height="132"></canvas>'+MP.players.map((p,i)=>`
+    <div class="mpv" id="mpv${i}" style="border-color:${TEAM_COLORS[i]}">
+      <div class="mpn" style="color:${TEAM_COLORS[i]}">${esc(p.name)} <small>${KEYSETS[i].lab}</small></div>
+      <div class="mps">&#11088; <b id="mps${i}">0</b> &nbsp; &#128230; <b id="mpf${i}">0</b>/${chests.length}</div>
+      <div class="mptoast" id="mpt${i}"></div>
+      <div class="mparr" id="mpa${i}">&#10148;</div>
+      <div class="mpheat"><div class="mpbar"><div id="mph${i}"></div></div><span id="mpl${i}">COLD</span></div>
+    </div>`).join('');
+  MP.mm=$('mpmap').getContext('2d');
+}
+function mpNearest(p){
+  let best=null,bd=1e9;
+  for(const c of chests){ if(c.found) continue; const d=Math.hypot(c.x-p.x,c.z-p.z); if(d<bd){bd=d;best=c;} }
+  return best?{c:best,d:bd}:null;
+}
+function mpTick(p,dt){
+  const K=keys, c=p.ctl;
+  p.yaw+=((K[c.left]?1:0)-(K[c.right]?1:0))*2.1*dt;       // keyboard-only: left/right turn
+  const f=(K[c.up]?1:0)-(K[c.down]?1:0);
+  p.boostT=Math.max(0,p.boostT-dt); p.toastT=Math.max(0,p.toastT-dt); p.hintT=Math.max(0,p.hintT-dt);
+  if(f){
+    const sp=(K[c.boost]?10:6)*dt*(p.boostT>0?1.5:1)*(inSand(p.x,p.z)?.4:1)*(f>0?1:.6);
+    let nx=p.x-Math.sin(p.yaw)*sp*f, nz=p.z-Math.cos(p.yaw)*sp*f;
+    const ok=(x,z)=>height(x,z)>LAND_MIN-.1;
+    if(!ok(nx,p.z)) nx=p.x;
+    if(!ok(nx,nz)) nz=p.z;
+    for(const k of colliders){
+      const ex=nx-k.x, ez=nz-k.z, d=Math.hypot(ex,ez), m=k.r+.5;
+      if(d<m && d>0){ nx=k.x+ex/d*m; nz=k.z+ez/d*m; }
+    }
+    p.x=nx; p.z=nz;
+  }
+  p.y+=(height(p.x,p.z)+1.7-p.y)*Math.min(1,dt*12);
+  for(const pk of pickups){
+    if(pk.got) continue;
+    if(Math.hypot(pk.x-p.x,pk.z-p.z)<1.8){
+      pk.got=true; scene.remove(pk.m);
+      if(pk.type==='speed'){ p.boostT=8; p.toast='\u26A1 Speed boost!'; } else { p.hintT=8; p.toast='\uD83D\uDD2E Treasure sense!'; }
+      p.toastT=2; tone(900,.2,'sine',.08);
+    }
+  }
+  p.near=mpNearest(p);
+  p.cam.position.set(p.x,p.y,p.z); p.cam.rotation.set(-.04,p.yaw,0);
+  p.light.position.set(p.x,p.y+.35,p.z);
+  p.light.intensity=1.5*(1+Math.sin(performance.now()/1000*17+p.team)*.08+(Math.random()-.5)*.07);
+  p.avatar.tx=p.x; p.avatar.tz=p.z; p.avatar.tyaw=p.yaw;
+}
+function mpOpen(p){
+  if(MP.over || MP.endT>0) return;
+  const n=mpNearest(p); if(!n || n.d>3.2) return;
+  const c=n.c; c.found=true; p.found++;
+  const pts=100+Math.round(50*clamp(game.timeLeft/game.timeTotal,0,1)); p.score+=pts;
+  burst(c.group.position); c.light.intensity=3; fanfare();
+  p.toast='+'+pts+'  ('+p.found+')'; p.toastT=2;
+  for(const o of MP.players) if(o!==p){ o.toast=p.name+' took a chest!'; o.toastT=1.6; }
+  if(chests.every(x=>x.found)) MP.endT=1.4;
+}
+function mpUpdate(dt){
+  if(MP.over) return;
+  game.timeLeft=Math.max(0,game.timeLeft-dt);
+  for(const p of MP.players) mpTick(p,dt);
+  if(MP.endT>0){ MP.endT-=dt; if(MP.endT<=0){ mpEnd('all'); return; } }
+  if(game.timeLeft<=0){ mpEnd('time'); return; }
+  mpHud();
+}
+function mpHud(){
+  const W=innerWidth, H=innerHeight, key=W+'x'+H+':'+MP.players.length;
+  if(key!==MP.layoutKey){
+    MP.layoutKey=key;
+    mpRects(MP.players.length,W,H).forEach((r,i)=>{ const e=$('mpv'+i); if(!e) return; e.style.left=r.x+'px'; e.style.top=r.y+'px'; e.style.width=r.w+'px'; e.style.height=r.h+'px'; });
+  }
+  $('mptime').textContent=fmt(game.timeLeft); $('mptime').classList.toggle('low',game.timeLeft<=20);
+  MP.players.forEach((p,i)=>{
+    $('mps'+i).textContent=Math.round(p.score); $('mpf'+i).textContent=p.found;
+    const n=p.near; let heat=0; if(n){ heat=clamp(1-n.d/45,0,1); heat=heat*heat*.6+heat*.4; }
+    $('mph'+i).style.width=(heat*100)+'%';
+    $('mpl'+i).textContent=n?HEAT.find(h=>heat>=h[0])[1]+(p.boostT>0?'  \u26A1':''):'ALL FOUND';
+    const t=$('mpt'+i); t.textContent=p.toast; t.style.opacity=p.toastT>0?1:0;
+    const a=$('mpa'+i);
+    if(p.hintT>0 && n){
+      const dx=n.c.x-p.x, dz=n.c.z-p.z, fx=-Math.sin(p.yaw), fz=-Math.cos(p.yaw), rx=Math.cos(p.yaw), rz=-Math.sin(p.yaw);
+      a.style.display='block'; a.style.transform=`rotate(${Math.atan2(dx*rx+dz*rz,dx*fx+dz*fz)-Math.PI/2}rad)`;
+    } else a.style.display='none';
+  });
+  mpDrawMap();
+}
+function mpDrawMap(){
+  const g=MP.mm; if(!g) return; const S=2*ISLAND_R*1.15;
+  g.clearRect(0,0,132,132); g.drawImage(mapBase,0,0);
+  g.fillStyle='#ffd23a';
+  for(const ch of chests) if(ch.found) g.fillRect((ch.x/S+.5)*132-2,(ch.z/S+.5)*132-2,4,4);
+  for(const p of MP.players){
+    g.save(); g.translate((p.x/S+.5)*132,(p.z/S+.5)*132); g.rotate(-p.yaw);
+    g.fillStyle=TEAM_COLORS[p.team]; g.strokeStyle='#000'; g.lineWidth=1.5;
+    g.beginPath(); g.moveTo(0,-6); g.lineTo(4,5); g.lineTo(-4,5); g.closePath(); g.fill(); g.stroke(); g.restore();
+  }
+}
+// one viewport per team; everyone's torch lights the shared island
+function mpRender(){
+  const W=innerWidth, H=innerHeight, rects=mpRects(MP.players.length,W,H);
+  renderer.setScissorTest(true);
+  MP.players.forEach((p,i)=>{
+    const r=rects[i], cam=p.cam, yb=H-r.y-r.h;
+    renderer.setViewport(r.x,yb,r.w,r.h); renderer.setScissor(r.x,yb,r.w,r.h);
+    cam.aspect=r.w/r.h; cam.updateProjectionMatrix();
+    kit.sky.position.copy(cam.position); stormRain(0,cam);
+    MP.players.forEach((q,j)=>{ q.avatar.g.visible=(j!==i); q.torchModel.visible=(j===i); });
+    if(i>0){ const fl=1+Math.sin(performance.now()/1000*17+i)*.08+(Math.random()-.5)*.07, u=p.torchModel.userData; u.flame.scale.setScalar(.32*fl); u.core.scale.setScalar(.13*fl); }
+    renderer.render(scene,cam);
+  });
+  renderer.setScissorTest(false);
+  MP.players.forEach(q=>{ q.avatar.g.visible=true; });
+}
+function mpEnd(reason){
+  if(MP.over) return;
+  MP.over=true;
+  const used=game.timeTotal-game.timeLeft;
+  game.results=MP.players.map(p=>({name:p.name,score:Math.round(p.score),found:p.found,total:chests.length,time:used,idx:p.team}));
+  mpCleanup();
+  state='results';
+  finalResults();
+  if(reason==='all') fanfare(); else buzz();
+}
+function mpCleanup(){
+  if(!MP.on) return;
+  MP.on=false;
+  const box=$('mp'); box.style.display='none'; box.innerHTML=''; MP.mm=null;
+  MP.players.forEach((p,i)=>{
+    scene.remove(p.light); if(p.cam!==camera) scene.remove(p.cam);
+    const a=net.avatars.get('mp'+i); if(a){ scene.remove(a.g); net.avatars.delete('mp'+i); }
+  });
+  MP.players=[];
+  renderer.setScissorTest(false); resize();
+}
+
+/* ================= RENDER LOOP ================= */
+const clock = new THREE.Clock();
+const tmp = new THREE.Vector3();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(),.05), t = clock.elapsedTime;
+  if(state==='play') update(dt);
+  else if(state==='mphunt') mpUpdate(dt);
+  else if(state==='paused' && game.mode==='online' && net.playing){ game.timeLeft=Math.max(0,(net.endAt-Date.now())/1000); updateHUD(); }
+  net.avatars.forEach(a=>{
+    if(!a.init) return;
+    if(a.flame) a.flame.scale.setScalar(1.2+Math.sin(t*14+a.tx)*.15+Math.random()*.05);
+    const k=Math.min(1,dt*10), p=a.g.position;
+    p.x+=(a.tx-p.x)*k; p.z+=(a.tz-p.z)*k; p.y=height(p.x,p.z);
+    const d=((a.tyaw-a.g.rotation.y+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+    a.g.rotation.y+=d*k;
+  });
+
+  if(state==='race' && race){
+    updateRace(dt);          // owns the camera while the storm race plays
+  } else if(state==='mphunt'){
+    /* every player's camera is placed in mpUpdate */
+  } else if(state==='play'||state==='paused'){
+    camera.position.set(player.x,player.y+player.jy,player.z);
+    camera.rotation.set(player.pitch,player.yaw,0);
+  } else {
+    // cinematic orbit
+    const a=t*.08;
+    camera.position.set(Math.cos(a)*85,28,Math.sin(a)*85);
+    camera.lookAt(0,2,0);
+  }
+  water.position.y = WATER_Y + Math.sin(t*.8)*.06;
+  for(const p of pickups){ if(p.got) continue; p.m.rotation.y+=dt*2.2; p.m.position.y=p.base+Math.sin(t*2+p.x)*.2; }
+
+  for(const c of chests){
+    const d = chestDist(c);
+    if(c.found){
+      c.open = Math.min(1,c.open+dt*2.5); c.lid.rotation.x = -c.open*1.9;
+      c.spr.material.opacity = 0.9; c.light.intensity = Math.max(0,c.light.intensity-dt*1.2);
+    } else {
+      const near = clamp(1-(d-3)/9,0,1);          // sparkle only within ~12m
+      c.spr.material.opacity = near*(.55+.35*Math.sin(t*5+c.x));
+      c.spr.position.y = 1+Math.sin(t*2+c.z)*.15;
+    }
+  }
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i]; p.life-=dt; p.v.y-=14*dt; p.m.position.addScaledVector(p.v,dt); p.m.rotation.x+=dt*8; p.m.rotation.y+=dt*6;
+    if(p.life<=0){ scene.remove(p.m); parts.splice(i,1); }
+  }
+  if(WX.on && state!=='race') huntWeather(dt);
+  if(MP.on && state==='mphunt') mpRender(); else renderer.render(scene,camera);
+}
+
+/* ================= ONLINE MULTIPLAYER ================= */
+const net = {ws:null,id:null,code:null,hostId:null,teams:2,diff:'normal',players:[],playing:false,endAt:0,
+             scores:[],claimed:0,total:0,avatars:new Map(),posT:0};
+const myTeam = () => (net.players.find(p=>p.id===net.id)||{team:0}).team;
+const teamName = i => (net.names && net.names[i]) || 'Team '+(i+1);
+const nameOf = id => (net.players.find(p=>p.id===id)||{name:'Someone'}).name;
+let lastName = '', lastUrl = '';
+
+function send(o){ if(net.ws && net.ws.readyState===1) net.ws.send(JSON.stringify(o)); }
+function wsUrl(custom){
+  if(custom) return custom;
+  if(location.protocol==='http:'||location.protocol==='https:') return (location.protocol==='https:'?'wss://':'ws://')+location.host;
+  return 'ws://localhost:3000';
+}
+function leaveOnline(){
+  mpCleanup(); abortRace(); leaveWeather();
+  net.cpu = false; net.names = null; net.landed = null;
+  const ws = net.ws; net.ws = null;
+  if(ws){ try{ ws.close(); }catch(e){} }
+  net.playing=false; net.players=[]; net.code=null; net.id=null;
+  clearAvatars();
+}
+function connect(url){
+  return new Promise((res,rej)=>{
+    let ws; try{ ws=new WebSocket(url); }catch(e){ rej(e); return; }
+    ws.onopen = () => { net.ws=ws; res(); };
+    ws.onerror = () => rej(new Error('connect'));
+    ws.onmessage = ev => { if(net.ws!==ws) return; let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } onNet(m); };
+    ws.onclose = () => { if(net.ws===ws){ leaveOnline(); menu('Disconnected from the server.'); } };
+  });
+}
+
+let inviteCode = '';
+function inviteLink(){
+  return location.protocol.startsWith('http') && net.code ? `${location.origin}/?room=${net.code}` : '';
+}
+function onlineMenu(err){
+  state='menu'; leaveOnline();
+  const file = location.protocol==='file:';
+  showScreen(`
+    <h2>&#127760; Online Multiplayer</h2>
+    ${inviteCode?`<p class="sub" style="color:var(--gold)">You've been invited to room <b>${esc(inviteCode)}</b>! Enter your name and press Join Room.</p>`
+    :`<p class="sub">Create a room and share the invite link. Friends join, pick teams, and everyone hunts the same island at the same time &mdash; teams race to claim each chest first. Put everyone on one team for co-op!</p>`}
+    ${err?`<p class="sub" style="color:#ff8a8a">${esc(err)}</p>`:''}
+    <label class="lbl">Your name</label><input id="nm" maxlength="16" placeholder="Player" value="${esc(lastName)}">
+    ${file?`<label class="lbl">Server address (run <b>npm start</b> first)</label><input id="srv" value="${esc(lastUrl||'ws://localhost:3000')}">`:''}
+    <div class="row"><button id="create">Create Room</button></div>
+    <div class="row"><input id="code" maxlength="4" placeholder="CODE" value="${esc(inviteCode)}" style="width:130px;text-align:center;text-transform:uppercase;letter-spacing:.25em"><button id="join" class="${inviteCode?'':'alt'}">Join Room</button></div>
+    <div class="row"><button id="back" class="alt">Back</button></div>`);
+  $('back').onclick = () => menu();
+  const go = async kind => {
+    lastName = $('nm').value.trim()||'Player'; lastUrl = file?$('srv').value.trim():'';
+    const code = $('code').value.trim().toUpperCase();
+    if(kind==='join' && code.length!==4){ onlineMenu('Enter the 4-letter room code.'); return; }
+    try{ await connect(wsUrl(lastUrl)); }catch(e){ onlineMenu('Could not reach the game server. Is it running?'); return; }
+    send(kind==='create'?{t:'create',name:lastName}:{t:'join',name:lastName,code});
+    inviteCode = '';
+  };
+  if(inviteCode) $('nm').focus();
+  $('create').onclick = () => go('create');
+  $('join').onclick = () => go('join');
+}
+
+function showLobby(){
+  leaveWeather();
+  state='lobby'; $('hudroot').style.display='none';
+  const host = net.hostId===net.id;
+  const invite = inviteLink();
+  const cols = Array.from({length:net.teams},(_,i)=>{
+    const ps = net.players.filter(p=>p.team===i);
+    return `<div class="tcol" style="border-color:${TEAM_COLORS[i]}"><b style="color:${TEAM_COLORS[i]}">${teamName(i)}</b>
+      ${ps.map(p=>`<div class="pl">${esc(p.name)}${p.id===net.hostId?' &#128081;':''}${p.cap?' &#9875; <b style="color:var(--gold)">captain</b>':' <small style="opacity:.65">crew</small>'}${p.id===net.id?' <i>(you)</i>':''}${(p.id===net.id&&i===myTeam())?(!p.cap?` <button class='alt role' data-act='cap' style='padding:2px 8px;font-size:12px;margin-left:6px'>&#9875; be captain</button>`:(ps.length>1?` <button class='alt role' data-act='crew' style='padding:2px 8px;font-size:12px;margin-left:6px'>be crew</button>`:'')):''}</div>`).join('')||'<div class="pl" style="opacity:.5">empty</div>'}
+      ${myTeam()!==i?`<button class="alt jt" data-t="${i}" style="margin-top:6px;padding:6px 14px;font-size:14px">Join</button>`:''}</div>`;
+  }).join('');
+  const cfg = host ? `
+    <label class="lbl">Teams (1 = everyone co-op)</label>
+    <div class="row">${[1,2,3,4].map(n=>`<button class="alt cfgT ${n===net.teams?'sel':''}" data-n="${n}">${n}</button>`).join('')}</div>
+    <label class="lbl">Difficulty</label>
+    <div class="row">${Object.keys(DIFF).map(k=>`<button class="alt cfgD ${k===net.diff?'sel':''}" data-d="${k}">${DIFF[k].label}<br><small>${DIFF[k].chests} chests &middot; ${fmt(DIFF[k].time)}</small></button>`).join('')}</div>`
+    : `<p class="sub">${net.teams} team${net.teams>1?'s':''} &middot; ${DIFF[net.diff].label} (${DIFF[net.diff].chests} chests, ${fmt(DIFF[net.diff].time)}) &mdash; set by host</p>`;
+  showScreen(`
+    <h2>Room Lobby</h2>
+    <div class="code">${esc(net.code)}</div>
+    ${invite?`<p class="sub" style="margin-bottom:8px">Invite friends &amp; teammates &mdash; anyone with this link joins this room:</p>
+    <div class="row"><input id="invlink" readonly value="${esc(invite)}" style="flex:1;min-width:0"><button id="copyinv" class="alt">&#128203; Copy</button>${navigator.share?'<button id="shareinv" class="alt">Share</button>':''}</div>`
+    :'<p class="sub">Share this code with your friends. (Open the game from a web address, not a file, to get a clickable invite link.)</p>'}
+    ${cfg}
+    <p class="sub" style="font-size:13px;margin:6px 0">&#9875; Pick your role: be your team's <b>captain</b> (only one per team &mdash; you sail the ship) or <b>crew</b> (you ride on deck and feel every wave). The first team ashore starts hunting first.</p>
+    <div class="teams" style="grid-template-columns:repeat(${Math.min(net.teams,2)},1fr)">${cols}</div>
+    <div class="row">${host?'<button id="start">&#9654; Start Hunt</button>':'<span class="sub" style="margin:0;align-self:center">Waiting for the host to start&hellip;</span>'}<button id="leave" class="alt">Leave</button></div>`);
+  document.querySelectorAll('.jt').forEach(b=>b.onclick=()=>send({t:'team',team:+b.dataset.t}));
+  document.querySelectorAll('.role').forEach(b=>b.onclick=()=>{
+    if(b.dataset.act==='cap') send({t:'captain',id:net.id});                      // take the helm (the old captain becomes crew)
+    else { const o=net.players.find(x=>x.team===myTeam()&&x.id!==net.id); if(o) send({t:'captain',id:o.id}); }   // step down: a teammate takes it
+  });
+  document.querySelectorAll('.cfgT').forEach(b=>b.onclick=()=>send({t:'config',teams:+b.dataset.n,diff:net.diff}));
+  document.querySelectorAll('.cfgD').forEach(b=>b.onclick=()=>send({t:'config',teams:net.teams,diff:b.dataset.d}));
+  if(invite){
+    $('invlink').onclick = () => $('invlink').select();
+    $('copyinv').onclick = async () => {
+      try{ await navigator.clipboard.writeText(invite); toast('Invite link copied!'); }
+      catch(e){ $('invlink').select(); document.execCommand('copy'); toast('Invite link copied!'); }
+    };
+    if($('shareinv')) $('shareinv').onclick = () => navigator.share({title:'Treasure Isle 3D',text:`Join my treasure hunt! Room ${net.code}`,url:invite}).catch(()=>{});
+  }
+  if(host) $('start').onclick = () => { initAudio(); send({t:'start'}); };
+  $('leave').onclick = () => menu();
+}
+
+/* remote player avatars */
+function labelSprite(text,color){
+  const c=document.createElement('canvas'); c.width=256; c.height=64;
+  const g=c.getContext('2d'); g.font='bold 34px Segoe UI,sans-serif'; g.textAlign='center';
+  g.lineWidth=6; g.strokeStyle='rgba(0,0,0,.75)'; g.strokeText(text,128,44); g.fillStyle=color; g.fillText(text,128,44);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,fog:false}));
+  s.scale.set(3,.75,1); s.position.y=2.6; s.renderOrder=10; return s;
+}
+function addAvatar(p){
+  const col=TEAM_COLORS[p.team], mat=new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.35}), g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,1.2,10),mat); body.position.y=.9; body.castShadow=true;
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),new THREE.MeshLambertMaterial({color:0xffe0bd,emissive:0x442a18})); head.position.y=1.8;
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.3),mat); nose.position.set(0,1.8,-.3);
+  // torch held up by the head: glowing flame + a big halo so everyone can be seen from far away in the dark
+  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,.7,6),new THREE.MeshBasicMaterial({color:0x4a2d16})); stick.position.set(.42,2.0,-.1);
+  const mkGlow=(c,sc,op)=>{ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:c,blending:THREE.AdditiveBlending,transparent:true,opacity:op,depthWrite:false,fog:false})); sp.scale.set(sc,sc,1); sp.position.set(.42,2.45,-.1); return sp; };
+  const flame=mkGlow(0xff9a3a,1.3,1), halo=mkGlow(0xffb060,9,.35);
+  const lab=labelSprite(p.name,col); lab.position.y=3.5; lab.scale.set(4.2,1.05,1);
+  g.add(body,head,nose,stick,flame,halo,lab); g.position.set(0,-100,0); scene.add(g);
+  net.avatars.set(p.id,{g,flame,team:p.team,tx:0,tz:0,tyaw:0,init:false});
+}
+function clearAvatars(){ net.avatars.forEach(a=>scene.remove(a.g)); net.avatars.clear(); }
+function syncAvatars(){
+  net.avatars.forEach((a,id)=>{ if(!net.players.some(p=>p.id===id)){ scene.remove(a.g); net.avatars.delete(id); } });
+}
+function renderBoard(){
+  $('board').innerHTML = net.scores.map(s=>`<div style="color:${TEAM_COLORS[s.team]}"><span>${teamName(s.team)}${s.team===myTeam()?' &#9733;':''} &middot; ${s.found}</span><span>${s.score}</span></div>`).join('');
+}
+
+function onNet(m){
+  switch(m.t){
+    case 'joined': net.id=m.id; net.code=m.code; break;
+    case 'error':
+      if(!net.code){ onlineMenu(m.msg); } else toast(m.msg);
+      break;
+    case 'lobby':
+      net.code=m.code; net.hostId=m.hostId; net.teams=m.teams; net.diff=m.diff; net.players=m.players;
+      syncAvatars();
+      if(state==='lobby'||state==='menu') showLobby();
+      else if(net.playing) renderBoard();
+      break;
+    case 'start':{
+      game.mode='online'; game.seed=m.seed; game.diff=m.diff; net.players=m.players; net.teams=m.teams;
+      setupRound();
+      const idx=net.players.findIndex(p=>p.id===net.id);
+      player.x=(idx%4-1.5)*2.5; player.z=7+Math.floor(idx/4)*2.5; player.y=height(player.x,player.z)+1.7;
+      net.total=chests.length; net.claimed=0;
+      game.timeTotal=m.duration; game.timeLeft=m.duration;   // the clock starts when the first team lands
+      net.scores=Array.from({length:net.teams},(_,i)=>({team:i,score:0,found:0}));
+      net.playing=true; net.posT=0; game.score=0; game.found=0;
+      clearAvatars(); net.players.forEach(p=>{ if(p.id!==net.id) addAvatar(p); });
+      $('who').textContent='You are'; $('whoname').textContent=teamName(myTeam()); $('whoname').style.color=TEAM_COLORS[myTeam()];
+      renderBoard(); updateHUD(); hideScreen(); paused=false; initAudio();
+      net.landed=new Map(); net.endAt=0;
+      const myT=myTeam();
+      const begin = spot => {
+        if(spot){ player.x=spot.x; player.z=spot.z; player.yaw=(spot.yaw!==undefined?spot.yaw:Math.atan2(spot.x,spot.z)); player.y=height(player.x,player.z)+1.7; }
+        enterWeather('hunt');
+        $('board').style.display='block'; $('hudroot').style.display='block';
+        state='play'; lockPointer();
+        toast('Landfall! Hunt for the treasure \u2014 click to capture the mouse');
+      };
+      // one ship per team that has players
+      const defs=[];
+      for(let i=0;i<net.teams;i++){
+        const crew=net.players.filter(p=>p.team===i);
+        if(crew.length) defs.push({team:i,label:teamName(i)+(crew.length>1?' \u00d7'+crew.length:'')});
+      }
+      startRace(defs,m.seed,{myTeam:myT,done:begin,slot:()=>Math.max(0,net.players.filter(p=>p.team===myT).findIndex(p=>p.id===net.id))});
+      break;
+    }
+    case 'ship':{
+      if(!race) break;
+      const s=race.ships.find(x=>x.def.team===m.team);
+      if(!s || s.landed) break;
+      if(s===myShip() && isCaptain()) break;
+      s.tx=m.x; s.tz=m.z; s.tyaw=m.yaw;
+      break;
+    }
+    case 'landed':{
+      net.landed=net.landed||new Map(); net.landed.set(m.team,m.place);
+      const nm=teamName(m.team);
+      if(race){
+        const s=race.ships.find(x=>x.def.team===m.team);
+        if(s){ s.landed=true; s.v=0; }
+        if(m.team===race.myTeam){
+          net.endAt=Date.now()+m.left*1000;       // shared hunt clock
+          showCap(m.forced?'\uD83C\uDF0A The storm throws you ashore!':'\u2693 Landfall! Find the treasure!');
+          if(!m.forced) fanfare();
+          if(m.forced||!s) finishRace(); else startDisembark(s);     // jump off the ship and run up the beach
+        } else {
+          showWin(`\u2693 <span style="color:${TEAM_COLORS[m.team]}">${esc(nm)}</span> landed${m.place===1?' first':''}!`);
+          tone(520,.2,'triangle',.08);
+          if(!m.forced && s) startDisembark(s);   // we watch their crew leap ashore
+        }
+      } else if(state==='play'){ toast(`${nm} has landed!`); }
+      break;
+    }
+    case 'pos':{
+      const a=net.avatars.get(m.id); if(!a) break;
+      a.tx=m.x; a.tz=m.z; a.tyaw=m.yaw;
+      if(!a.init){ a.init=true; a.g.position.set(m.x,0,m.z); a.g.rotation.y=m.yaw; }
+      break;
+    }
+    case 'found':{
+      const c=chests[m.idx]; if(!c||c.found) break;
+      c.found=true; net.scores=m.scores; net.claimed=m.claimed; game.found=m.claimed;
+      game.score=(net.scores[myTeam()]||{score:0}).score;
+      burst(c.group.position); c.light.intensity=3;
+      if(m.team===myTeam()){ fanfare(); toast(`${nameOf(m.by)}  +${m.pts}`); }
+      else { tone(300,.25,'triangle',.1); toast(`${teamName(m.team)} took a chest!`); }
+      renderBoard(); updateHUD();
+      break;
+    }
+    case 'scores':
+      net.scores=m.scores; game.score=(net.scores[myTeam()]||{score:0}).score; renderBoard(); updateHUD();
+      break;
+    case 'end':{
+      net.playing=false;
+      const finish = () => {
+        if(!net.ws) return;
+        abortRace();
+        state='results';
+        if(document.pointerLockElement) document.exitPointerLock();
+        $('hudroot').style.display='none'; clearAvatars();
+        showOnlineResults(m);
+      };
+      if(m.reason==='all') setTimeout(finish,1500); else finish();
+      break;
+    }
+  }
+}
+
+function showOnlineResults(m){
+  const sorted=[...m.scores].sort((a,b)=>b.score-a.score);
+  const coop=net.teams===1, tie=sorted.length>1&&sorted[0].score===sorted[1].score;
+  const head = coop ? (m.claimed===m.total?'&#127942; All treasure found!':'&#8987; Time\'s up!')
+             : tie ? 'It\'s a tie!' : `<span style="color:${TEAM_COLORS[sorted[0].team]}">${teamName(sorted[0].team)}</span> wins!`;
+  const pl=[...m.players].sort((a,b)=>b.found-a.found);
+  showScreen(`
+    <h2>${head}</h2>
+    <p class="sub">${m.claimed} / ${m.total} chests claimed${m.reason==='all'?' &mdash; island cleared!':''}</p>
+    <table><tr><th>#</th><th>Team</th><th>Score</th><th>Chests</th></tr>
+      ${sorted.map((s,i)=>`<tr class="${i===0&&!coop?'win':''}"><td>${i+1}</td><td style="color:${TEAM_COLORS[s.team]}">${teamName(s.team)}</td><td>${s.score}</td><td>${s.found}</td></tr>`).join('')}</table>
+    <table><tr><th>Player</th><th>Team</th><th>Chests</th></tr>
+      ${pl.map(p=>`<tr><td>${esc(p.name)}${p.id===net.id?' <i>(you)</i>':''}</td><td style="color:${TEAM_COLORS[p.team]}">${teamName(p.team)}</td><td>${p.found}</td></tr>`).join('')}</table>
+    <div class="row"><button id="lob">${net.cpu?'Play Again':'Back to Lobby'}</button><button id="home" class="alt">${net.cpu?'Main Menu':'Leave'}</button></div>`);
+  $('lob').onclick = () => { if(net.cpu) cpuStart(); else if(net.ws) showLobby(); else menu(); };
+  $('home').onclick = () => menu();
+}
+
+
+/* ================= PLAY VS COMPUTER ================= */
+// A tiny in-browser stand-in for server.js: computer teams sail their own ships, land, and hunt chests,
+// while the normal online code paths (sailing, landing, claiming, scoring, results) run unchanged.
+const CPU_SKILL = {
+  easy:  {label:'Easy',   sail:54, sv:8, speed:2.2, think:8},
+  normal:{label:'Normal', sail:38, sv:6, speed:3.0, think:5},
+  hard:  {label:'Hard',   sail:30, sv:4, speed:4.2, think:2.5}
+};
+const cpu = {opp:2, skill:'normal', partner:0, captain:'me'};
+let cpuSrv = null;
+
+function cpuSetup(){
+  state='menu'; leaveOnline();
+  showScreen(`
+    <h2>&#129302; Play vs Computer</h2>
+    <p class="sub">Sail through the storm &mdash; as captain, or riding on deck with a computer partner at the helm. Computer crews sail theirs, land, and hunt the same chests &mdash; the first to open a chest scores it. The first ship ashore starts hunting first!</p>
+    <label class="lbl">Your name</label><input id="nm" maxlength="16" placeholder="Player" value="${esc(lastName)}">
+    <label class="lbl">Your crew</label>
+    <div class="row" id="cpuP"><button class="alt ${!cpu.partner?'sel':''}" data-p="0">Just me</button><button class="alt ${cpu.partner?'sel':''}" data-p="1">+ Computer partner</button></div>
+    <div id="cpuCapRow" style="display:${cpu.partner?'block':'none'}">
+      <label class="lbl">Who is the captain? (only one per ship)</label>
+      <div class="row" id="cpuC"><button class="alt ${cpu.captain==='me'?'sel':''}" data-c="me">&#9875; Me &mdash; I steer</button><button class="alt ${cpu.captain==='partner'?'sel':''}" data-c="partner">&#9875; Computer partner steers</button></div>
+      <p class="sub" style="font-size:12px;margin:0">The crew member rides on deck and sees everything from inside the ship. After landing, you both hunt for your team.</p>
+    </div>
+    <label class="lbl">Computer teams</label>
+    <div class="row" id="cpuN">${[1,2,3].map(n=>`<button class="alt ${n===cpu.opp?'sel':''}" data-n="${n}">${n}</button>`).join('')}</div>
+    <label class="lbl">Computer skill</label>
+    <div class="row" id="cpuS">${Object.keys(CPU_SKILL).map(k=>`<button class="alt ${k===cpu.skill?'sel':''}" data-k="${k}">${CPU_SKILL[k].label}</button>`).join('')}</div>
+    <label class="lbl">Island</label>
+    ${diffButtons()}
+    <div class="row"><button id="go">&#9973; Set Sail!</button><button id="back" class="alt">Back</button></div>`);
+  bindDiff();
+  document.querySelectorAll('#cpuP button').forEach(b=>b.onclick=()=>{
+    cpu.partner=+b.dataset.p; if(!cpu.partner) cpu.captain='me';
+    document.querySelectorAll('#cpuP button').forEach(x=>x.classList.toggle('sel',x===b));
+    $('cpuCapRow').style.display=cpu.partner?'block':'none';
+  });
+  document.querySelectorAll('#cpuC button').forEach(b=>b.onclick=()=>{ cpu.captain=b.dataset.c; document.querySelectorAll('#cpuC button').forEach(x=>x.classList.toggle('sel',x===b)); });
+  document.querySelectorAll('#cpuN button').forEach(b=>b.onclick=()=>{ cpu.opp=+b.dataset.n; document.querySelectorAll('#cpuN button').forEach(x=>x.classList.toggle('sel',x===b)); });
+  document.querySelectorAll('#cpuS button').forEach(b=>b.onclick=()=>{ cpu.skill=b.dataset.k; document.querySelectorAll('#cpuS button').forEach(x=>x.classList.toggle('sel',x===b)); });
+  $('back').onclick = () => menu();
+  $('go').onclick = () => { lastName = $('nm').value.trim()||'Player'; initAudio(); cpuStart(); };
+}
+
+function cpuStart(){
+  leaveOnline();
+  const sk=CPU_SKILL[cpu.skill], d=DIFF[game.diff], nT=1+cpu.opp, rnd=Math.random;
+  const S={t0:Date.now(),teams:nT,diff:game.diff,duration:d.time,total:d.chests,landed:new Map(),endAt:0,claimed:new Set(),
+           scores:Array.from({length:nT},(_,i)=>({team:i,score:0,found:0})),players:[],bots:[],over:false,iv:null,endTimer:null};
+  const partner=!!cpu.partner, pcap=partner && cpu.captain==='partner';
+  S.players.push({id:1,name:lastName||'You',team:0,cap:!pcap,found:0});
+  const addBot=(id,name,team,sails)=>{
+    S.players.push({id,name,team,cap:sails,found:0,bot:true});
+    const x0=(team-(nT-1)/2)*14;
+    S.bots.push({team,id,sails,x0,tx:x0*1.2+(rnd()-.5)*12,ph:rnd()*6,T:Math.max(22,sk.sail+(rnd()*2-1)*sk.sv),next:0});
+  };
+  if(partner) addBot(50,'Robo (partner)',0,pcap);        // a teammate on your ship; the captain steers, the other is crew
+  for(let i=1;i<nT;i++) addBot(100+i,'Computer '+i,i,true);
+  const fake={readyState:1,
+    send:str=>{ const m=JSON.parse(str); setTimeout(()=>{ if(cpuSrv===S && !S.over) cpuRecv(S,m); },0); },
+    close:()=>cpuStop(S)};
+  S.ws=fake; S.sk=sk; cpuSrv=S;
+  net.ws=fake; net.cpu=true; net.id=1; net.code='CPU'; net.hostId=1;
+  net.names=[partner?'Your crew':'You'].concat(S.players.filter(p=>p.team>0).map(p=>p.name));
+  S.iv=setInterval(()=>cpuTick(S),100);
+  game.mode='online';
+  const seed=newSeed();
+  onNet({t:'joined',id:1,code:'CPU'});
+  onNet({t:'start',seed,diff:game.diff,duration:d.time,raceMax:RACE_MAX,teams:nT,players:S.players.map(p=>({id:p.id,name:p.name,team:p.team,cap:p.cap}))});
+  S.t0=Date.now();
+}
+function cpuStop(S){ S.over=true; clearInterval(S.iv); clearTimeout(S.endTimer); if(cpuSrv===S) cpuSrv=null; }
+function cpuRecv(S,m){
+  switch(m.t){
+    case 'arrive': cpuLand(S,0,false); break;
+    case 'claim': cpuClaim(S,0,m.idx|0,1); break;
+    case 'hint': if(S.landed.has(0)){ S.scores[0].score=Math.max(0,S.scores[0].score-50); onNet({t:'scores',scores:S.scores}); } break;
+  }
+}
+function cpuLand(S,team,forced){
+  if(S.over || S.landed.has(team)) return;
+  const place=S.landed.size+1; S.landed.set(team,place);
+  if(!S.endAt){ S.endAt=Date.now()+S.duration*1000; S.endTimer=setTimeout(()=>cpuEnd(S,'time'),S.duration*1000+800); }
+  S.bots.filter(x=>x.team===team).forEach(b=>{ b.next=Date.now()+(8+Math.random()*6)*1000; });   // computers need a few seconds to find their feet
+  onNet({t:'landed',team,place,forced:!!forced,left:Math.max(0,S.endAt-Date.now())/1000});
+}
+function cpuClaim(S,team,idx,pid){
+  if(S.over || !S.landed.has(team)) return;
+  if(idx<0 || idx>=S.total || S.claimed.has(idx)) return;
+  const remaining=Math.min(1,Math.max(0,S.endAt-Date.now())/(S.duration*1000)), pts=100+Math.round(50*remaining);
+  S.claimed.add(idx);
+  const p=S.players.find(x=>x.id===pid) || S.players.find(x=>x.team===team); p.found++;
+  S.scores[team].score+=pts; S.scores[team].found++;
+  onNet({t:'found',idx,team,by:p.id,pts,scores:S.scores,claimed:S.claimed.size});
+  if(S.claimed.size>=S.total) cpuEnd(S,'all');
+}
+function cpuEnd(S,reason){
+  if(S.over) return;
+  cpuStop(S);
+  onNet({t:'end',reason,scores:S.scores,players:S.players.map(p=>({id:p.id,name:p.name,team:p.team,found:p.found})),claimed:S.claimed.size,total:S.total});
+}
+function cpuTick(S){
+  if(S.over) return;
+  const now=Date.now(), el=(now-S.t0)/1000;
+  for(const b of S.bots){
+    if(!S.landed.has(b.team)){
+      if(!b.sails) continue;            // crew-mate partner just rides along until the captain lands
+      // sail a weaving course from the start line to the island's south shore, skirting the cyclone
+      const u=clamp(el/b.T+.03*Math.sin(el*.7+b.ph),0,1), u2=clamp(u+.01,0,1);
+      const P=v=>({x:b.x0+(b.tx-b.x0)*v+7*Math.sin(v*10+b.ph)*(1-v*.5), z:START_Z-(START_Z-70)*v});
+      const avoid=pt=>{ if(SW.cycA>.3){ const dx=pt.x-SW.cx, dz=pt.z-SW.cz, d=Math.hypot(dx,dz)||1; if(d<28){ pt.x+=dx/d*(28-d); pt.z+=dz/d*(28-d); } } return pt; };
+      const p=avoid(P(u)), q=avoid(P(u2));
+      onNet({t:'ship',team:b.team,x:p.x,z:p.z,yaw:Math.atan2(-(q.x-p.x),-(q.z-p.z))});
+      if(el>=b.T) cpuLand(S,b.team,false);
+    } else {
+      // on the island: walk to the nearest unclaimed chest (everyone sees them move), then open it
+      if(b.px===undefined){
+        let sp;
+        if(b.team===0){ if(state!=='play') continue; sp={x:player.x+2,z:player.z+1.5}; }   // your partner lands right beside you
+        else sp=landingSpot(b.tx,70,0);
+        Object.assign(b,{px:sp.x,pz:sp.z,yaw:0,target:-1,pause:0});
+      }
+      if(now>=b.next){
+        if(b.target<0 || S.claimed.has(b.target)){
+          let best=-1,bd=1e9;
+          for(let i=0;i<S.total;i++){ if(S.claimed.has(i)||!chests[i]) continue; const d=Math.hypot(chests[i].x-b.px,chests[i].z-b.pz); if(d<bd){bd=d;best=i;} }
+          b.target=best;
+        }
+        if(b.target>=0){
+          const c=chests[b.target], dx=c.x-b.px, dz=c.z-b.pz, d=Math.hypot(dx,dz);
+          if(d>2.2){ const st=Math.min(d,S.sk.speed*.1); b.px+=dx/d*st; b.pz+=dz/d*st; b.yaw=Math.atan2(-dx,-dz); }
+          else if(!b.pause) b.pause=now+900;
+          else if(now>=b.pause){
+            cpuClaim(S,b.team,b.target,b.id); b.target=-1; b.pause=0;
+            b.next=now+(S.sk.think+(Math.random()*2-1)*S.sk.think*.4)*1000;   // searching for the next one
+          }
+        }
+      } else b.yaw+=.06;     // looking around
+      if(!S.over) onNet({t:'pos',id:b.id,x:b.px,z:b.pz,yaw:b.yaw});
+    }
+  }
+  // the storm throws everyone ashore eventually
+  if(el>=RACE_MAX) for(let t=0;t<S.teams;t++) cpuLand(S,t,true);
+}
+
+/* ================= BOOT ================= */
+buildWorld(7);
+{
+  // invite link: https://host/?room=ABCD opens the join screen with the code filled in
+  const r = (new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+  if(r.length===4){ inviteCode = r; onlineMenu(); } else menu();
+}
+frame();
+})();
+</script>
+</body>
+</html>

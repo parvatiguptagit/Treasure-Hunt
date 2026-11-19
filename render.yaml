@@ -1,0 +1,9 @@
+# Render blueprint: one free web service (Render supports WebSockets out of the box).
+services:
+  - type: web
+    name: treasure-isle-3d
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
