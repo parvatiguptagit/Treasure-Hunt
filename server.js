@@ -8,11 +8,14 @@ const os = require('os');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-const DIFF = {
-  easy:   { time: 240, chests: 6 },
-  normal: { time: 180, chests: 8 },
-  hard:   { time: 150, chests: 10 }
-};
+// The game is a 3-island campaign. The host chooses how many chests are on EACH island. An island ends when every treasure on it
+// has been found; the per-chest "time" is only a very generous safety net (60 s per chest) so a stuck game cannot hang forever.
+const CHEST_OPTS = [10, 15, 20, 25, 30];
+// the chosen total is shared out over the 3 islands (25 -> 9 + 8 + 8)
+const perStage = (total, k) => Math.floor(total / 3) + (k <= total % 3 ? 1 : 0);
+const SEC_PER_CHEST = { easy: 60, normal: 60, hard: 60 };
+const T_SCALE = Number(process.env.TI_TIME_SCALE) || 1;   // test knob: TI_TIME_SCALE=0.05 makes every clock 20x shorter
+const CROSS_MAX = { 1: 60, 2: 40 };                       // seconds the storm gives everyone to get across each crossing
 const MAX_PLAYERS = 12;
 const HINT_COST = 50;
 const RACE_MAX_MS = 75000; // storm carries every ship ashore after this long
@@ -58,16 +61,47 @@ function captainOf(room, team) {
 }
 const playerList = room => [...room.players.values()].map(p => ({ id: p.id, name: p.name, team: p.team, cap: captainOf(room, p.team) === p.id }));
 
-// A team "lands" when its ship reaches the island. The first landing starts the shared hunt clock.
+// A team "lands" when its ship reaches island 1. The first landing starts island 1's hunt clock.
 function landTeam(room, team, forced) {
   if (room.state !== 'play' || room.landed.has(team)) return;
   const place = room.landed.size + 1;
   room.landed.set(team, place);
-  if (!room.endAt) {
-    room.endAt = Date.now() + room.duration * 1000;
-    room.timer = setTimeout(() => endGame(room, 'time'), room.duration * 1000 + 800);
-  }
-  broadcast(room, { t: 'landed', team, place, forced: !!forced, left: Math.max(0, room.endAt - Date.now()) / 1000 });
+  for (const p of room.players.values()) if (p.team === team) { p.at = 'hunt'; p.st = 1; }
+  if (!room.clock[1]) startClock(room, 1);
+  broadcast(room, { t: 'landed', team, place, forced: !!forced, left: clockLeft(room, 1) });
+}
+// each island has its own hunt clock, started by the first player to arrive there
+function startClock(room, k) {
+  const ms = room.duration * 1000 * T_SCALE;
+  room.clock[k] = { endAt: Date.now() + ms, ended: false, timer: setTimeout(() => stageEnd(room, k, 'time'), ms + 800 * T_SCALE) };
+}
+const clockLeft = (room, k) => Math.max(0, room.clock[k].endAt - Date.now()) / 1000;
+// the hunt on island k is over (time, or every chest taken): everyone crosses to the next island; after island 3 the game ends
+function stageEnd(room, k, reason) {
+  const c = room.clock[k];
+  if (room.state !== 'play' || !c || c.ended) return;
+  c.ended = true; clearTimeout(c.timer);
+  if (k >= 3) { endGame(room, reason); return; }
+  for (const p of room.players.values()) if (p.st === k && p.at === 'hunt') p.at = 'cross';
+  const cm = CROSS_MAX[k] * T_SCALE;
+  broadcast(room, { t: 'stageEnd', stage: k, crossMax: cm });
+  clearTimeout(room.crossTimer);
+  room.crossTimer = setTimeout(() => forceCross(room, k), cm * 1000);
+}
+// a player finished the crossing (or the storm carried them over) and starts hunting on the next island
+function arrive(room, p, forced) {
+  const k = p.st + 1;
+  if (room.state !== 'play' || k > 3) return;
+  p.st = k; p.at = 'hunt';
+  const first = !room.clock[k];
+  if (first) startClock(room, k);
+  broadcast(room, { t: 'arrived', id: p.id, team: p.team, stage: k, first, forced: !!forced, left: clockLeft(room, k), taken: [...room.claimedS[k]] });
+  // every treasure here was already taken while the last players were still crossing: move on right away
+  if (room.claimedS[k].size >= perStage(room.chests, k) && [...room.players.values()].every(q => q.st === k && q.at === 'hunt')) stageEnd(room, k, 'all');
+}
+function forceCross(room, k) {
+  if (room.state !== 'play') return;
+  for (const p of [...room.players.values()]) if (p.st === k && p.at === 'cross') arrive(room, p, true);
 }
 function forceLand(room) {
   if (room.state !== 'play') return;
@@ -75,7 +109,7 @@ function forceLand(room) {
     if ([...room.players.values()].some(p => p.team === t)) landTeam(room, t, true);
 }
 function lobbyMsg(room) {
-  return { t: 'lobby', code: room.code, hostId: room.hostId, teams: room.teams, diff: room.diff, players: playerList(room), inGame: room.state === 'play' };
+  return { t: 'lobby', code: room.code, hostId: room.hostId, teams: room.teams, diff: room.diff, chests: room.chests, players: playerList(room), inGame: room.state === 'play' };
 }
 function smallestTeam(room) {
   const counts = Array(room.teams).fill(0);
@@ -86,10 +120,11 @@ const cleanName = n => String(n || 'Player').replace(/[^\w \-.]/g, '').trim().sl
 
 function endGame(room, reason) {
   if (room.state !== 'play') return;
-  clearTimeout(room.timer); clearTimeout(room.raceTimer);
+  clearTimeout(room.raceTimer); clearTimeout(room.crossTimer); room.clock.forEach(c => c && clearTimeout(c.timer));
   room.state = 'lobby';
   const players = [...room.players.values()].map(p => ({ id: p.id, name: p.name, team: p.team, found: p.found }));
-  broadcast(room, { t: 'end', reason, scores: room.scores, players, claimed: room.claimed.size, total: DIFF[room.diff].chests });
+  const claimed = room.claimedS[1].size + room.claimedS[2].size + room.claimedS[3].size;
+  broadcast(room, { t: 'end', reason, scores: room.scores, players, claimed, total: room.chests });
   broadcast(room, lobbyMsg(room));
 }
 
@@ -97,7 +132,7 @@ function removePlayer(ws) {
   const room = ws.room; if (!room) return;
   room.players.delete(ws.pid);
   ws.room = null;
-  if (room.players.size === 0) { clearTimeout(room.timer); clearTimeout(room.raceTimer); rooms.delete(room.code); return; }
+  if (room.players.size === 0) { clearTimeout(room.raceTimer); clearTimeout(room.crossTimer); room.clock.forEach(c => c && clearTimeout(c.timer)); rooms.delete(room.code); return; }
   if (room.hostId === ws.pid) room.hostId = room.players.values().next().value.id;
   broadcast(room, lobbyMsg(room));
 }
@@ -117,8 +152,9 @@ wss.on('connection', ws => {
     switch (m.t) {
       case 'create': {
         if (room) return;
-        const r = { code: makeCode(), players: new Map(), hostId: ws.pid, teams: 2, diff: 'normal', state: 'lobby',
-                    claimed: new Set(), scores: [], timer: null, raceTimer: null, endAt: 0, duration: 0,
+        const r = { code: makeCode(), players: new Map(), hostId: ws.pid, teams: 2, diff: 'normal', chests: 15, state: 'lobby',
+                    claimedS: [null, new Set(), new Set(), new Set()], clock: [null, null, null, null], crossTimer: null,
+                    scores: [], raceTimer: null, duration: 0,
                     captains: {}, landed: new Map(), raceStart: 0 };
         rooms.set(r.code, r);
         const p = { id: ws.pid, ws, name: cleanName(m.name), team: 0, found: 0 };
@@ -159,7 +195,8 @@ wss.on('connection', ws => {
         if (!room || room.state !== 'lobby' || room.hostId !== ws.pid) return;
         const teams = m.teams | 0;
         if (teams >= 1 && teams <= 4) room.teams = teams;
-        if (DIFF[m.diff]) room.diff = m.diff;
+        if (SEC_PER_CHEST[m.diff]) room.diff = m.diff;
+        if (CHEST_OPTS.includes(m.chests | 0)) room.chests = m.chests | 0;
         for (const p of room.players.values()) if (p.team >= room.teams) p.team = smallestTeam(room);
         broadcast(room, lobbyMsg(room));
         break;
@@ -167,15 +204,16 @@ wss.on('connection', ws => {
       case 'start': {
         if (!room || room.state !== 'lobby') return;
         if (room.hostId !== ws.pid) return send(ws, { t: 'error', msg: 'Only the host can start.' });
-        const d = DIFF[room.diff];
+        const d = { chests: room.chests, time: room.chests * SEC_PER_CHEST[room.diff] };
         room.state = 'play';
-        room.claimed = new Set();
+        room.claimedS = [null, new Set(), new Set(), new Set()];
+        room.clock.forEach(c => c && clearTimeout(c.timer)); room.clock = [null, null, null, null]; clearTimeout(room.crossTimer);
         room.scores = Array.from({ length: room.teams }, (_, i) => ({ team: i, score: 0, found: 0 }));
-        for (const p of room.players.values()) p.found = 0;
+        for (const p of room.players.values()) { p.found = 0; p.st = 1; p.at = 'sail'; }
         room.duration = d.time;
-        room.landed = new Map(); room.endAt = 0; room.raceStart = Date.now();
+        room.landed = new Map(); room.raceStart = Date.now();
         const seed = Math.floor(Math.random() * 1e9);
-        broadcast(room, { t: 'start', seed, diff: room.diff, duration: d.time, raceMax: RACE_MAX_MS / 1000, players: playerList(room), teams: room.teams });
+        broadcast(room, { t: 'start', seed, diff: room.diff, duration: d.time * T_SCALE, chests: d.chests, raceMax: RACE_MAX_MS / 1000, players: playerList(room), teams: room.teams });
         room.raceTimer = setTimeout(() => forceLand(room), RACE_MAX_MS);   // hunt clock starts at the first landing
         break;
       }
@@ -197,28 +235,48 @@ wss.on('connection', ws => {
         break;
       }
       case 'pos': {
-        if (!room || room.state !== 'play' || !room.landed.has(room.players.get(ws.pid).team)) return;
+        if (!room || room.state !== 'play') return;
+        const p = room.players.get(ws.pid);
+        if (!p || p.at !== 'hunt') return;
         const x = +m.x, z = +m.z, yaw = +m.yaw;
         if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(yaw)) return;
-        broadcast(room, { t: 'pos', id: ws.pid, x, z, yaw }, ws.pid);
+        broadcast(room, { t: 'pos', id: ws.pid, x, z, yaw, st: p.st }, ws.pid);
+        break;
+      }
+      case 'xpos': {            // where a crossing player is on the bridge / in the air; only others in the same crossing see it
+        if (!room || room.state !== 'play') return;
+        const p = room.players.get(ws.pid);
+        if (!p || p.at !== 'cross' || !Array.isArray(m.d) || m.d.length > 8 || (m.k | 0) !== p.st) return;
+        const d = m.d.map(Number); if (d.some(x => !Number.isFinite(x))) return;
+        const out = JSON.stringify({ t: 'xpos', id: p.id, k: p.st, d });
+        for (const q of room.players.values()) if (q.id !== p.id && q.at === 'cross' && q.st === p.st && q.ws.readyState === 1) q.ws.send(out);
+        break;
+      }
+      case 'crossed': {         // a player reached the far side of the bridge / landed the paraglide
+        if (!room || room.state !== 'play') return;
+        const p = room.players.get(ws.pid);
+        if (!p || p.at !== 'cross' || p.st !== (m.stage | 0) - 1) return;
+        arrive(room, p, false);
         break;
       }
       case 'claim': {
-        if (!room || room.state !== 'play' || !room.landed.has(room.players.get(ws.pid).team)) return;
-        const idx = m.idx | 0, total = DIFF[room.diff].chests;
-        if (idx < 0 || idx >= total || room.claimed.has(idx)) return;
-        const p = room.players.get(ws.pid);
-        const remaining = Math.min(1, Math.max(0, room.endAt - Date.now()) / (room.duration * 1000));
+        if (!room || room.state !== 'play') return;
+        const p = room.players.get(ws.pid), k = m.stage | 0, c = room.clock[k], total = perStage(room.chests, k);
+        if (!p || p.at !== 'hunt' || p.st !== k || !c || c.ended) return;
+        const idx = m.idx | 0;
+        if (idx < 0 || idx >= total || room.claimedS[k].has(idx)) return;
+        const remaining = Math.min(1, Math.max(0, c.endAt - Date.now()) / (room.duration * 1000 * T_SCALE));
         const pts = 100 + Math.round(50 * remaining);
-        room.claimed.add(idx);
+        room.claimedS[k].add(idx);
         p.found++;
         const s = room.scores[p.team]; s.score += pts; s.found++;
-        broadcast(room, { t: 'found', idx, team: p.team, by: p.id, pts, scores: room.scores, claimed: room.claimed.size });
-        if (room.claimed.size >= total) endGame(room, 'all');
+        broadcast(room, { t: 'found', idx, team: p.team, by: p.id, pts, stage: k, scores: room.scores, claimed: room.claimedS[k].size });
+        // every chest on this island is gone and nobody is still elsewhere: move on right away
+        if (room.claimedS[k].size >= total && [...room.players.values()].every(q => q.st === k && q.at === 'hunt')) stageEnd(room, k, 'all');
         break;
       }
       case 'hint': {
-        if (!room || room.state !== 'play' || !room.landed.has(room.players.get(ws.pid).team)) return;
+        if (!room || room.state !== 'play' || room.players.get(ws.pid).at !== 'hunt') return;
         const s = room.scores[room.players.get(ws.pid).team];
         s.score = Math.max(0, s.score - HINT_COST);
         broadcast(room, { t: 'scores', scores: room.scores });

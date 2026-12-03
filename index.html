@@ -31,7 +31,7 @@
   #hudroot{display:none}
   #status{bottom:62px;left:0;right:0;text-align:center;font-weight:700;font-size:18px;color:#ffe27a;min-height:24px}
   #compass{top:214px;right:14px;width:132px;text-align:center;font-weight:800;font-size:15px;background:var(--panel);border-radius:8px;padding:4px 0}
-  #journal{top:76px;left:50%;transform:translateX(-50%);width:min(520px,92vw);background:rgba(40,28,10,.92);border:2px solid #c9a24a;border-radius:10px;padding:14px 18px;display:none;font-size:15px;line-height:1.5}
+  #journal{top:76px;left:50%;transform:translateX(-50%);width:min(520px,92vw);background:rgba(40,28,10,.92);border:2px solid #c9a24a;border-radius:10px;padding:14px 18px;display:none;font-size:15px;line-height:1.5;max-height:70vh;overflow:auto}
   #journal h3{margin:0 0 8px;color:var(--gold);text-align:center}
   #journal .done{text-decoration:line-through;opacity:.5}
   #board{top:76px;left:14px;background:var(--panel);border-radius:10px;padding:8px 12px;font-size:15px;font-weight:700;display:none;min-width:150px}
@@ -74,6 +74,19 @@
   #rarrow{bottom:calc(9vh + 12px);left:50%;margin-left:-30px;width:60px;text-align:center}
   #rarr{width:60px;height:46px;font-size:40px;line-height:46px;color:#66ffcc;text-shadow:0 0 12px #3effc0}
   #rarrow small{display:block;font-size:10px;letter-spacing:.2em;opacity:.8}
+  #stagecap{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .7s;z-index:8}
+  #stagecap.on{opacity:1}
+  #stagecap .t{font-size:clamp(26px,5vw,54px);font-weight:800;color:#ffe9b0;text-shadow:0 0 24px #ff9a3a,0 4px 12px #000;letter-spacing:.08em;text-align:center;padding:0 12px}
+  #stagecap .s{font-size:clamp(15px,2.3vw,24px);color:#fff;text-shadow:0 2px 8px #000;margin-top:10px;text-align:center;padding:0 12px}
+  /* crossings: old bridge + paraglide */
+  #xhud{inset:0;z-index:5}
+  #xtitle{position:fixed;top:14px;left:0;right:0;text-align:center;font-weight:800;font-size:18px;letter-spacing:.12em;color:#ffd9a0;text-shadow:0 2px 8px #000}
+  #xbar{position:fixed;top:48px;left:50%;width:min(420px,70vw);transform:translateX(-50%);height:10px;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.3);overflow:hidden}
+  #xfill{height:100%;width:0;background:linear-gradient(90deg,#ff9a3a,#ffd23a)}
+  #xinfo{position:fixed;top:64px;left:0;right:0;text-align:center;font-weight:700;font-size:15px;color:#fff;text-shadow:0 2px 6px #000}
+  #xcap{position:fixed;top:30%;left:0;right:0;text-align:center;font-size:clamp(20px,3.4vw,34px);font-weight:800;color:#fff3d0;text-shadow:0 0 16px #ff9a3a,0 3px 8px #000;opacity:0;transition:opacity .4s}
+  #xtips{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);max-width:min(760px,94vw);text-align:center;font-size:14px;line-height:1.6;background:rgba(6,12,16,.7);border:1px solid rgba(255,200,120,.3);border-radius:10px;padding:8px 14px}
+  #xtips b{color:#ffd27a}
   /* local team race: split-screen hunt */
   #mp{inset:0;z-index:4}
   .mpv{position:fixed;border:3px solid;box-sizing:border-box;pointer-events:none}
@@ -91,6 +104,7 @@
   #mptime.low{color:#ff6b6b}
   #mpmap{position:fixed;left:50%;top:50%;margin:-66px 0 0 -66px;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(10,40,70,.8)}
   #rsplash{inset:0;opacity:0;background:radial-gradient(ellipse at 50% 115%,rgba(205,240,246,.7) 0,rgba(120,190,200,.28) 38%,transparent 66%),radial-gradient(circle at 18% 28%,rgba(210,238,246,.3) 0,transparent 7%),radial-gradient(circle at 76% 20%,rgba(210,238,246,.24) 0,transparent 6%),radial-gradient(circle at 52% 58%,rgba(210,238,246,.2) 0,transparent 8%),radial-gradient(circle at 86% 66%,rgba(210,238,246,.22) 0,transparent 5%)}
+  #seamap{top:calc(9vh + 14px);right:14px;width:150px;height:225px;border-radius:10px;border:2px solid rgba(255,255,255,.4);background:rgba(4,14,18,.75)}
   #rfade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .7s;z-index:7}
 </style>
 </head>
@@ -121,11 +135,16 @@
   <div id="rsplash" class="hud"></div>
   <div class="bar top"></div><div class="bar bot"></div>
   <div id="rtitle" class="hud">THE HAUNTED CROSSING</div>
+  <canvas id="seamap" class="hud" width="150" height="225"></canvas>
   <div id="rcap" class="hud"></div>
   <div id="rboard" class="hud"></div>
   <div id="rwin" class="hud"></div>
   <div id="rhelp" class="hud"></div>
   <div id="rarrow" class="hud"><div id="rarr">&#10148;</div><small>ISLAND</small></div>
+</div>
+<div id="stagecap" class="hud"></div>
+<div id="xhud" class="hud" style="display:none">
+  <div id="xtitle"></div><div id="xbar"><div id="xfill"></div></div><div id="xinfo"></div><div id="xcap"></div><div id="xtips"></div>
 </div>
 <div id="mp" class="hud" style="display:none"></div>
 <div id="rfade"></div>
@@ -139,10 +158,20 @@
 
 /* ================= CONFIG ================= */
 const DIFF = {
-  easy:   {label:'Easy',   time:240, chests:6},
-  normal: {label:'Normal', time:180, chests:8},
-  hard:   {label:'Hard',   time:150, chests:10}
+  easy:   {label:'Easy',   time:300, chests:10},
+  normal: {label:'Normal', time:270, chests:15},
+  hard:   {label:'Hard',   time:240, chests:20}
 };
+// The campaign plays three islands. The player/host picks how many chests are on EACH island. An island ends when every
+// treasure on it has been found; the "time" below is only a very generous safety net (60 s per chest) so a stuck game cannot hang forever.
+const CHEST_OPTS = [10,15,20,25,30];
+const SEC_PER_CHEST = {easy:60, normal:60, hard:60};
+const DIFF_LABEL = {easy:'Easy', normal:'Normal', hard:'Hard'};
+// The chosen number is the TOTAL for the whole campaign; it is shared out over the three islands (e.g. 25 -> 9 + 8 + 8).
+const perStage = (total,k) => Math.floor(total/3) + (k <= total%3 ? 1 : 0);
+const stageCfg = (diff,chests) => ({label:DIFF_LABEL[diff], chests, time:chests*SEC_PER_CHEST[diff]});
+const CROSS_MAX = {1:60, 2:40};                       // seconds the storm gives you to get across each crossing
+const ARRIVE = {2:{x:0,z:46}, 3:{x:0,z:50}};          // where you step onto island 2 (bridge end) and island 3 (landing meadow)
 const ISLAND_R = 70;
 const WATER_Y = 0;
 const LAND_MIN = 0.25;
@@ -167,6 +196,18 @@ scene.fog = new THREE.Fog(SKY, 40, 190);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 400);
 camera.rotation.order = 'YXZ';
 
+// A heavy scene (storm + 4 split screens + the frozen island) can overload a weak graphics card and make the browser kill the tab.
+// Guard against that: step the quality down automatically, and recover instead of dying if the GPU resets.
+const QUAL = {level:0, acc:0, n:0, pr:Math.min(devicePixelRatio,2)};
+function lowerQuality(){
+  if(QUAL.level>=3) return; QUAL.level++;
+  if(QUAL.level===1) QUAL.pr=Math.min(QUAL.pr,1.25);
+  if(QUAL.level===2){ QUAL.pr=1; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+  if(QUAL.level===3){ sun.castShadow=false; scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; }); }
+  renderer.setPixelRatio(QUAL.pr); resize();
+}
+$('c').addEventListener('webglcontextlost',e=>{ e.preventDefault(); QUAL.lost=true; toast('Graphics card reset — recovering…'); },false);
+$('c').addEventListener('webglcontextrestored',()=>{ QUAL.lost=false; lowerQuality(); lowerQuality(); },false);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
@@ -179,31 +220,89 @@ sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:10,far:260});
 scene.add(sun); scene.add(sun.target);
 
-/* ================= TERRAIN ================= */
-function height(x,z){
-  const d = Math.hypot(x,z)/ISLAND_R;
-  const fall = Math.max(0,1-d*d);
+/* ================= TERRAIN (three islands) ================= */
+// Island 1 Haunted Jungle -> (old rope bridge) -> Island 2 Volcanic Crags -> (paraglide) -> Island 3 Frozen Peak.
+// One island exists in the world at a time; STAGE says which.
+let STAGE = 1;
+const STAGES = [null,
+  {name:'Haunted Jungle', landmark:'Great Spire',      emoji:'\uD83C\uDF34'},
+  {name:'Volcanic Crags', landmark:'Smoking Obelisk',  emoji:'\uD83C\uDF0B'},
+  {name:'Frozen Peak',    landmark:'Ice Obelisk',      emoji:'\u2744\uFE0F'}
+];
+// atmosphere per island: fog colour in the dark, sky tint, light colours
+const STAGE_FX = [null,
+  {fog:[.04,.085,.095], tint:[1,1,1],       hemi:0x4f7a88, ground:0x0a1410, sun:0x6f8fb8, rain:0x9fc5d0},
+  {fog:[.075,.03,.02],  tint:[1.3,.72,.6],  hemi:0x8a5a48, ground:0x1a0a05, sun:0xb06a50, rain:0xd0a090},
+  {fog:[.07,.09,.13],   tint:[.8,.95,1.3],  hemi:0x7a9ac8, ground:0x101820, sun:0x9ab8e8, rain:0xe8f2ff}
+];
+// flat plateaus on mountain tops where the crossings begin and end
+const ANCH = {
+  1:[{x:0, z:-46, r:9,  h:15,  tag:'bridge'}],                                   // bridge departure peak
+  2:[{x:0, z:46,  r:10, h:13,  tag:'arrive'},{x:30,z:-42,r:8,h:23,tag:'launch'}],  // bridge arrival + paraglide launch cliff
+  3:[{x:0, z:50,  r:14, h:3.4, tag:'meadow'}]                                    // paraglide landing meadow
+};
+const smoothstep = (a,b,x) => { x=Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x); };
+function rawHeight(x,z){
+  const d = Math.hypot(x,z)/ISLAND_R, fall = Math.max(0,1-d*d);
+  if(STAGE===2){          // jagged volcanic ridges and a smoking cone with a crater
+    const r1=1-Math.abs(Math.sin(x*.07+z*.05)), r2=1-Math.abs(Math.sin(x*.11-z*.09+1));
+    const n=r1*6+r2*3.2+Math.sin(x*.2)*Math.cos(z*.18)*1.3, q=x*x+(z+4)*(z+4);
+    const cone=17*Math.exp(-q/450)-8*Math.exp(-q/50);
+    return fall*(4.5+n*1.15+cone) - 1.4*(1-fall) - .3;
+  }
+  if(STAGE===3){          // smooth glacier dome with ice ridges and a central peak
+    const n=Math.sin(x*.06)*Math.cos(z*.05)*3+Math.sin(x*.15+z*.1)*1.2+Math.abs(Math.sin(x*.12+z*.08))*2.2;
+    return fall*(4.2+n+11*Math.exp(-(x*x+z*z)/800)) - 1.2*(1-fall) - .3;
+  }
   const n = Math.sin(x*.08)*Math.cos(z*.07)*3 + Math.sin(x*.19+z*.13)*1.1 + Math.cos(z*.23-x*.11)*.8;
   return fall*(4.2+n) - 1.2*(1-fall) - 0.3;
+}
+function height(x,z){
+  let h = rawHeight(x,z);
+  const A = ANCH[STAGE];
+  for(let i=0;i<A.length;i++){
+    const a=A[i], d=Math.hypot(x-a.x,z-a.z), reach=a.r+16;
+    if(d<reach) h += (a.h-h)*(1-smoothstep(a.r,reach,d));      // blend into a flat plateau
+  }
+  return h;
+}
+const nearAnchor = (x,z,pad) => ANCH[STAGE].some(a=>Math.hypot(x-a.x,z-a.z)<a.r+(pad||0));
+function terrainColor(h,x,z,c){
+  if(STAGE===2){
+    if(h<0) c.set(0x1d1815); else if(h<.7) c.set(0x2c2622);
+    else if(h<5) c.setHSL(.07+Math.sin(x*.3+z*.2)*.01,.18,.17+Math.sin(x*.5)*.02);
+    else if(h<11) c.setHSL(.05,.22,.2+Math.sin(z*.4)*.02);
+    else if(h<18) c.set(0x5a4638); else c.set(0x7a6050);
+    if(h>.7 && Math.sin(x*.21+1)*Math.cos(z*.19)>.8) c.set(0x8a2a12);          // scorched ember patches
+    return;
+  }
+  if(STAGE===3){
+    if(h<.2) c.set(0x7fa6bd); else if(h<1.2) c.set(0xcfdde8);
+    else if(h<8) c.setHSL(.58,.25,.88+Math.sin(x*.4)*.02); else if(h<14) c.set(0xdde9f4); else c.set(0xffffff);
+    if(h>.7 && Math.sin(x*.17-z*.13)>.78) c.set(0x9cc8ec);                      // blue ice
+    return;
+  }
+  if(h<0.0) c.set(0xb9a86b);
+  else if(h<0.7) c.set(0xe6d49c);
+  else if(h<3.4) c.setHSL(0.27+Math.sin(x*.3+z*.2)*.015,0.5,0.36+Math.sin(x*.5)*.02);
+  else if(h<5.2) c.set(0x3f7d3a);
+  else c.set(0x8a8a82);
 }
 const SEG = 150, SIZE = 200;
 const tgeo = new THREE.PlaneGeometry(SIZE,SIZE,SEG,SEG);
 tgeo.rotateX(-Math.PI/2);
-{
-  const pos = tgeo.attributes.position, col = new Float32Array(pos.count*3), c = new THREE.Color();
+tgeo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tgeo.attributes.position.count*3),3));
+function rebuildTerrain(){
+  const pos=tgeo.attributes.position, col=tgeo.attributes.color.array, c=new THREE.Color();
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i), z=pos.getZ(i), h=height(x,z);
-    pos.setY(i,h);
-    if(h<0.0) c.set(0xb9a86b);
-    else if(h<0.7) c.set(0xe6d49c);
-    else if(h<3.4) c.setHSL(0.27+Math.sin(x*.3+z*.2)*.015,0.5,0.36+Math.sin(x*.5)*.02);
-    else if(h<5.2) c.set(0x3f7d3a);
-    else c.set(0x8a8a82);
-    col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+    pos.setY(i,h); terrainColor(h,x,z,c);
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
   }
-  tgeo.setAttribute('color',new THREE.BufferAttribute(col,3));
-  tgeo.computeVertexNormals();
+  pos.needsUpdate=true; tgeo.attributes.color.needsUpdate=true;
+  tgeo.computeVertexNormals(); tgeo.computeBoundingSphere();
 }
+rebuildTerrain();
 const terrain = new THREE.Mesh(tgeo,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}));
 terrain.receiveShadow = true;
 scene.add(terrain);
@@ -248,80 +347,228 @@ const colliders = [];   // {x,z,r}
 let landSpots = [];
 let worldSeed = 0;
 
+// extra shared geometry / materials for islands 2 and 3
+const X={
+  branch:new THREE.ConeGeometry(.13,1.9,4), boulder:new THREE.DodecahedronGeometry(1,0), crystal:new THREE.OctahedronGeometry(1,0),
+  deadWood:new THREE.MeshLambertMaterial({color:0x241a14,flatShading:true}),
+  obsidian:new THREE.MeshStandardMaterial({color:0x17131c,roughness:.25,metalness:.4,flatShading:true}),
+  lavaRock:new THREE.MeshStandardMaterial({color:0x2a1812,emissive:0xff4a10,emissiveIntensity:.55,flatShading:true}),
+  ember:new THREE.MeshLambertMaterial({color:0x4a1d14,emissive:0x601408,flatShading:true}),
+  lava:new THREE.MeshBasicMaterial({color:0xff5a1a}), tar:new THREE.MeshLambertMaterial({color:0x140c08}),
+  snowPine:new THREE.MeshLambertMaterial({color:0xeaf2fa,flatShading:true}), pineDark:new THREE.MeshLambertMaterial({color:0x1d3a3a,flatShading:true}),
+  ice:new THREE.MeshStandardMaterial({color:0x9fd8ff,emissive:0x2a6aa8,emissiveIntensity:.65,transparent:true,opacity:.88,roughness:.1,flatShading:true}),
+  snowRock:new THREE.MeshLambertMaterial({color:0xdfe8f2,flatShading:true}), frost:new THREE.MeshLambertMaterial({color:0xbcd6ea,flatShading:true}),
+  thinIce:new THREE.MeshLambertMaterial({color:0x8fc4e8,transparent:true,opacity:.8})
+};
 function buildWorld(seed){
   worldSeed = seed;
   while(worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
-  colliders.length = 0;
+  colliders.length = 0; sand.length = 0;
   const rnd = mulberry32(seed);
-  const rp = () => { for(let i=0;i<50;i++){ const a=rnd()*Math.PI*2, r=Math.sqrt(rnd())*ISLAND_R*.95, x=Math.cos(a)*r, z=Math.sin(a)*r, h=height(x,z); if(h>LAND_MIN+.3) return {x,z,h}; } return null; };
+  const rp = () => { for(let i=0;i<50;i++){ const a=rnd()*Math.PI*2, r=Math.sqrt(rnd())*ISLAND_R*.95, x=Math.cos(a)*r, z=Math.sin(a)*r, h=height(x,z); if(h>LAND_MIN+.3 && !nearAnchor(x,z,5)) return {x,z,h}; } return null; };
+  const add = (m,p,s,col) => { m.position.set(p.x,p.h,p.z); worldGroup.add(m); if(col) colliders.push({x:p.x,z:p.z,r:col*s}); };
+  const glow = (p,color,size) => { const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false})); sp.scale.set(size,size,1); sp.position.set(p.x,p.h+1.5,p.z); worldGroup.add(sp); };
 
-  // trees
-  for(let i=0;i<150;i++){
-    const p = rp(); if(!p || Math.hypot(p.x,p.z)<6) continue;
-    const g = new THREE.Group(), s = .8+rnd()*.8, palm = p.h<1.4;
-    const trunk = new THREE.Mesh(G.trunk,M.trunk); trunk.position.y=1.5; trunk.castShadow=true; g.add(trunk);
-    if(palm){
-      const t = new THREE.Mesh(G.palmTop,M.palm); t.scale.set(1.3,.45,1.3); t.position.y=3.1; t.castShadow=true; g.add(t);
-    } else {
-      const c1 = new THREE.Mesh(G.cone,M.pine); c1.position.y=4; c1.castShadow=true; g.add(c1);
-      const c2 = new THREE.Mesh(G.cone,M.pine); c2.scale.setScalar(.7); c2.position.y=5.8; c2.castShadow=true; g.add(c2);
+  if(STAGE===1){
+    // trees
+    for(let i=0;i<150;i++){
+      const p = rp(); if(!p || Math.hypot(p.x,p.z)<6) continue;
+      const g = new THREE.Group(), s = .8+rnd()*.8, palm = p.h<1.4;
+      const trunk = new THREE.Mesh(G.trunk,M.trunk); trunk.position.y=1.5; trunk.castShadow=true; g.add(trunk);
+      if(palm){
+        const t = new THREE.Mesh(G.palmTop,M.palm); t.scale.set(1.3,.45,1.3); t.position.y=3.1; t.castShadow=true; g.add(t);
+      } else {
+        const c1 = new THREE.Mesh(G.cone,M.pine); c1.position.y=4; c1.castShadow=true; g.add(c1);
+        const c2 = new THREE.Mesh(G.cone,M.pine); c2.scale.setScalar(.7); c2.position.y=5.8; c2.castShadow=true; g.add(c2);
+      }
+      g.scale.setScalar(s); g.position.set(p.x,p.h-.2,p.z); g.rotation.y=rnd()*6;
+      worldGroup.add(g); colliders.push({x:p.x,z:p.z,r:.7*s});
     }
-    g.scale.setScalar(s); g.position.set(p.x,p.h-.2,p.z); g.rotation.y=rnd()*6;
-    worldGroup.add(g); colliders.push({x:p.x,z:p.z,r:.7*s});
+    for(let i=0;i<50;i++){
+      const p = rp(); if(!p) continue;
+      const m = new THREE.Mesh(G.rock,M.rock), s=.6+rnd()*1.6;
+      m.scale.set(s,s*.7,s*(.8+rnd()*.4)); m.position.set(p.x,p.h+s*.15,p.z); m.rotation.set(rnd(),rnd()*6,rnd());
+      m.castShadow=m.receiveShadow=true; worldGroup.add(m); colliders.push({x:p.x,z:p.z,r:s*.9});
+    }
+    for(let i=0;i<110;i++){
+      const p = rp(); if(!p) continue;
+      const m = new THREE.Mesh(G.bush,M.bush), s=.6+rnd()*.8;
+      m.scale.setScalar(s); m.position.set(p.x,p.h+s*.4,p.z); m.castShadow=true; worldGroup.add(m);
+    }
+    for(let i=0;i<9;i++){
+      const p = rp(); if(!p || Math.hypot(p.x,p.z-6)<10) continue;
+      const r = 3+rnd()*1.8, m = new THREE.Mesh(new THREE.CircleGeometry(r,22),M.sand);
+      m.rotation.x=-Math.PI/2; m.position.set(p.x,p.h+.3,p.z); worldGroup.add(m); sand.push({x:p.x,z:p.z,r});
+    }
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(2.2,14,5),M.rock);       // landmark: the Great Spire
+    spire.position.set(0,height(0,-1)+7,-1); spire.castShadow=true; worldGroup.add(spire);
+    colliders.push({x:0,z:-1,r:2});
   }
-  // rocks
-  for(let i=0;i<50;i++){
-    const p = rp(); if(!p) continue;
-    const m = new THREE.Mesh(G.rock,M.rock), s=.6+rnd()*1.6;
-    m.scale.set(s,s*.7,s*(.8+rnd()*.4)); m.position.set(p.x,p.h+s*.15,p.z); m.rotation.set(rnd(),rnd()*6,rnd());
-    m.castShadow=m.receiveShadow=true; worldGroup.add(m); colliders.push({x:p.x,z:p.z,r:s*.9});
+  else if(STAGE===2){
+    // volcanic crags: dead twisted trees, glowing lava rocks, obsidian shards, lava pools
+    for(let i=0;i<70;i++){
+      const p=rp(); if(!p || Math.hypot(p.x,p.z)<6) continue;
+      const g=new THREE.Group(), s=.8+rnd()*.9;
+      const t=new THREE.Mesh(G.trunk,X.deadWood); t.position.y=1.5; t.scale.set(.7,1.1,.7); t.rotation.z=(rnd()-.5)*.4; g.add(t);
+      for(let b=0;b<3;b++){ const br=new THREE.Mesh(X.branch,X.deadWood); br.position.set((rnd()-.5)*.6,2.2+b*.6,(rnd()-.5)*.6); br.rotation.set((rnd()-.5)*1.6,rnd()*6,(rnd()-.5)*1.6); g.add(br); }
+      g.scale.setScalar(s); g.position.set(p.x,p.h-.2,p.z); g.rotation.y=rnd()*6; worldGroup.add(g); colliders.push({x:p.x,z:p.z,r:.6*s});
+    }
+    for(let i=0;i<46;i++){ const p=rp(); if(!p) continue; const s=.7+rnd()*1.7;
+      const m=new THREE.Mesh(X.boulder,i%3===0?X.lavaRock:X.obsidian); m.scale.set(s,s*(.6+rnd()*.9),s*(.8+rnd()*.4)); m.rotation.set(rnd(),rnd()*6,rnd());
+      m.castShadow=true; add(m,{x:p.x,z:p.z,h:p.h+s*.2},1,s*.9); }
+    for(let i=0;i<24;i++){ const p=rp(); if(!p) continue; const s=1+rnd()*1.6;            // obsidian shards
+      const m=new THREE.Mesh(X.crystal,X.obsidian); m.scale.set(.45*s,1.6*s,.45*s); m.rotation.set((rnd()-.5)*.5,rnd()*6,(rnd()-.5)*.5); m.castShadow=true;
+      add(m,{x:p.x,z:p.z,h:p.h+.8*s},1,.5*s); }
+    for(let i=0;i<40;i++){ const p=rp(); if(!p) continue; const s=.5+rnd()*.6; const m=new THREE.Mesh(G.bush,X.ember); m.scale.setScalar(s); add(m,{x:p.x,z:p.z,h:p.h+s*.35},1,0); }
+    for(let i=0;i<7;i++){                                                             // lava pools (hot ground slows you)
+      const p=rp(); if(!p || Math.hypot(p.x,p.z)<14 || p.h>9) continue;
+      const r=2.5+rnd()*2.5, m=new THREE.Mesh(new THREE.CircleGeometry(r,20),X.lava); m.rotation.x=-Math.PI/2; m.position.set(p.x,p.h+.25,p.z); worldGroup.add(m);
+      glow(p,0xff6a20,r*4); sand.push({x:p.x,z:p.z,r});
+    }
+    const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.5,2.6,18,7),X.obsidian);            // landmark: the Smoking Obelisk
+    tower.position.set(0,height(0,-1)+9,-1); tower.castShadow=true; worldGroup.add(tower);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(1.7,3,7),X.lava); tip.position.set(0,height(0,-1)+19.5,-1); worldGroup.add(tip);
+    glow({x:0,z:-1,h:height(0,-1)+18},0xff7a2a,22);
+    colliders.push({x:0,z:-1,r:2.6});
   }
-  // bushes
-  for(let i=0;i<110;i++){
-    const p = rp(); if(!p) continue;
-    const m = new THREE.Mesh(G.bush,M.bush), s=.6+rnd()*.8;
-    m.scale.setScalar(s); m.position.set(p.x,p.h+s*.4,p.z); m.castShadow=true; worldGroup.add(m);
+  else {
+    // frozen peak: snow pines, glowing ice crystals, snow boulders, thin-ice patches
+    for(let i=0;i<110;i++){
+      const p=rp(); if(!p || Math.hypot(p.x,p.z)<6) continue;
+      const g=new THREE.Group(), s=.8+rnd()*.9;
+      const t=new THREE.Mesh(G.trunk,X.deadWood); t.position.y=1.2; t.scale.set(.8,.8,.8); g.add(t);
+      const c1=new THREE.Mesh(G.cone,X.pineDark); c1.position.y=3.4; c1.scale.set(1.1,1,1.1); g.add(c1);
+      const c2=new THREE.Mesh(G.cone,X.snowPine); c2.position.y=4.6; c2.scale.set(.85,.8,.85); g.add(c2);
+      const c3=new THREE.Mesh(G.cone,X.snowPine); c3.position.y=5.7; c3.scale.set(.55,.6,.55); g.add(c3);
+      g.scale.setScalar(s); g.position.set(p.x,p.h-.2,p.z); g.rotation.y=rnd()*6; worldGroup.add(g); colliders.push({x:p.x,z:p.z,r:.7*s});
+    }
+    for(let i=0;i<34;i++){ const p=rp(); if(!p) continue; const s=1+rnd()*2.2;
+      const m=new THREE.Mesh(X.crystal,X.ice); m.scale.set(.5*s,1.8*s,.5*s); m.rotation.set((rnd()-.5)*.4,rnd()*6,(rnd()-.5)*.4);
+      add(m,{x:p.x,z:p.z,h:p.h+.9*s},1,.6*s); if(i%3===0) glow({x:p.x,z:p.z,h:p.h+s},0x7ac8ff,s*3); }
+    for(let i=0;i<40;i++){ const p=rp(); if(!p) continue; const s=.6+rnd()*1.5;
+      const m=new THREE.Mesh(X.boulder,X.snowRock); m.scale.set(s,s*.7,s*(.8+rnd()*.4)); m.rotation.set(rnd(),rnd()*6,rnd()); m.castShadow=true;
+      add(m,{x:p.x,z:p.z,h:p.h+s*.15},1,s*.9); }
+    for(let i=0;i<50;i++){ const p=rp(); if(!p) continue; const s=.5+rnd()*.7; const m=new THREE.Mesh(G.bush,X.frost); m.scale.setScalar(s); add(m,{x:p.x,z:p.z,h:p.h+s*.35},1,0); }
+    for(let i=0;i<8;i++){                                                             // thin ice (slippery: slows you)
+      const p=rp(); if(!p || Math.hypot(p.x,p.z-6)<10) continue;
+      const r=3+rnd()*2, m=new THREE.Mesh(new THREE.CircleGeometry(r,22),X.thinIce); m.rotation.x=-Math.PI/2; m.position.set(p.x,p.h+.3,p.z); worldGroup.add(m); sand.push({x:p.x,z:p.z,r});
+    }
+    const ob=new THREE.Mesh(X.crystal,X.ice); ob.scale.set(2.2,9,2.2); ob.position.set(0,height(0,-1)+8.5,-1); worldGroup.add(ob);   // landmark: the Ice Obelisk
+    glow({x:0,z:-1,h:height(0,-1)+9},0x9ad8ff,20);
+    colliders.push({x:0,z:-1,r:2.4});
   }
-  // quicksand patches
-  sand.length = 0;
-  for(let i=0;i<9;i++){
-    const p = rp(); if(!p || Math.hypot(p.x,p.z-6)<10) continue;
-    const r = 3+rnd()*1.8, m = new THREE.Mesh(new THREE.CircleGeometry(r,22),M.sand);
-    m.rotation.x=-Math.PI/2; m.position.set(p.x,p.h+.3,p.z); worldGroup.add(m); sand.push({x:p.x,z:p.z,r});
-  }
-  // landmark tall spire so players can orient
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(2.2,14,5),M.rock);
-  spire.position.set(0,height(0,-1)+7,-1); spire.castShadow=true; worldGroup.add(spire);
-  colliders.push({x:0,z:-1,r:2});
   return rnd;
+}
+
+// switch the one-island world to island k (terrain, minimap, atmosphere); callers then buildWorld + place chests
+function setStage(k){
+  STAGE=k; rebuildTerrain(); buildMapBase();
+  const fx=STAGE_FX[k];
+  if(typeof WX!=='undefined'){ WX.tint=fx.tint; }
+  if(typeof kit!=='undefined' && kit){ kit.rain.material.color.setHex(fx.rain); }
+  if(typeof WX!=='undefined' && WX.on){ hemi.color.set(fx.hemi); hemi.groundColor.set(fx.ground); sun.color.set(fx.sun); }
 }
 
 /* ================= CHESTS ================= */
 let chests = [];
-function makeChest(){
-  const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.2,.6,.8),M.wood); base.position.y=.3; base.castShadow=true; g.add(base);
+// shared geometry/materials so 20 ornate chests stay cheap
+const CH={
+  wood:new THREE.MeshStandardMaterial({color:0x8a4a1c,roughness:.75,metalness:.05}),
+  ruby:new THREE.MeshStandardMaterial({color:0xff2a4a,emissive:0xaa0a22,emissiveIntensity:.9,roughness:.2,metalness:.3}),
+  sapph:new THREE.MeshStandardMaterial({color:0x3a8cff,emissive:0x0a3aa8,emissiveIntensity:.9,roughness:.2,metalness:.3}),
+  emer:new THREE.MeshStandardMaterial({color:0x2aff8a,emissive:0x0a9a4a,emissiveIntensity:.9,roughness:.2,metalness:.3}),
+  pileMat:new THREE.MeshStandardMaterial({color:0xffc83a,emissive:0xb07800,emissiveIntensity:.9,metalness:.85,roughness:.3}),
+  base:new THREE.BoxGeometry(1.2,.6,.8), strap:new THREE.BoxGeometry(.12,.62,.84), rim:new THREE.BoxGeometry(1.26,.07,.86),
+  corner:new THREE.BoxGeometry(.15,.15,.15), plate:new THREE.BoxGeometry(.26,.3,.06), gem:new THREE.OctahedronGeometry(.1),
+  lid:new THREE.CylinderGeometry(.4,.4,1.2,12,1,false,0,Math.PI), lidBand:new THREE.CylinderGeometry(.415,.415,.1,12,1,false,0,Math.PI),
+  pile:new THREE.SphereGeometry(.5,10,6), coin:new THREE.CylinderGeometry(.11,.11,.035,10),
+  ring:new THREE.RingGeometry(1.0,1.55,32), beam:new THREE.CylinderGeometry(.35,.6,8,12,1,true)
+};
+const SILVER = new THREE.MeshStandardMaterial({color:0xdce6f2,metalness:.9,roughness:.25});
+const ROSEGOLD = new THREE.MeshStandardMaterial({color:0xe0a088,metalness:.85,roughness:.3});
+Object.assign(CH,{
+  amethyst:new THREE.MeshStandardMaterial({color:0xb04aff,emissive:0x6a1aa8,emissiveIntensity:.9,roughness:.2,metalness:.3}),
+  topaz:new THREE.MeshStandardMaterial({color:0xffb02a,emissive:0xa86a0a,emissiveIntensity:.9,roughness:.2,metalness:.3}),
+  diamondMat:new THREE.MeshStandardMaterial({color:0xe8f8ff,emissive:0x5fb8ff,emissiveIntensity:.85,roughness:.05,metalness:.2}),
+  pearlA:new THREE.MeshStandardMaterial({color:0xfff6f0,emissive:0x8a7378,emissiveIntensity:.45,roughness:.2,metalness:.1}),
+  pearlB:new THREE.MeshStandardMaterial({color:0xffdce8,emissive:0x8a5a6a,emissiveIntensity:.45,roughness:.2,metalness:.1}),
+  pearl:new THREE.SphereGeometry(.1,10,8), diamond:new THREE.OctahedronGeometry(.13), dodeca:new THREE.DodecahedronGeometry(.1)
+});
+// each treasure kind has its own chest style, glow colour and loot
+const CHT={
+  gold:    {wood:CH.wood, metal:M.gold, glow:0xffd24a, label:'Gold', emoji:'\uD83D\uDCB0', word:'gold coins'},
+  diamond: {wood:new THREE.MeshStandardMaterial({color:0x2d3f66,roughness:.55,metalness:.15}), metal:SILVER, glow:0xaee6ff, label:'Diamonds', emoji:'\uD83D\uDC8E', word:'diamonds'},
+  pearl:   {wood:new THREE.MeshStandardMaterial({color:0xe9d9c6,roughness:.5,metalness:.05}), metal:ROSEGOLD, glow:0xffd6e8, label:'Pearls', emoji:'\uD83D\uDC1A', word:'pearls'},
+  gems:    {wood:new THREE.MeshStandardMaterial({color:0x4b2a6e,roughness:.55,metalness:.1}), metal:M.gold, glow:0xd69aff, label:'Gems', emoji:'\u2728', word:'rare gems'}
+};
+const TYPE_LIST=['gold','diamond','pearl','gems'];
+function makeLoot(type){
+  const L=new THREE.Group(); L.position.set(0,.6,0);
+  if(type==='gold'){
+    const pile=new THREE.Mesh(CH.pile,CH.pileMat); pile.scale.set(1.05,.34,.62); L.add(pile);
+    for(let i=0;i<7;i++){ const co=new THREE.Mesh(CH.coin,M.gold); co.position.set((Math.random()-.5)*.8,.14+Math.random()*.06,(Math.random()-.5)*.35); co.rotation.set(Math.random()*.8,Math.random()*3,Math.random()*.8); L.add(co); }
+    return L;
+  }
+  const gemMats=[CH.ruby,CH.sapph,CH.emer,CH.amethyst,CH.topaz], n=type==='pearl'?18:14;
+  const base=new THREE.Mesh(CH.pile,type==='pearl'?CH.pearlB:CH.pileMat); base.scale.set(1.0,.2,.6); L.add(base);   // a velvet-ish bed under the jewels
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.283, r=Math.sqrt(Math.random())*.42, x=Math.cos(a)*r*1.2, z=Math.sin(a)*r*.62, y=.07+(1-r/.45)*.15;
+    let m;
+    if(type==='pearl'){ m=new THREE.Mesh(CH.pearl,i%2?CH.pearlA:CH.pearlB); m.scale.setScalar(.8+Math.random()*.5); }
+    else if(type==='diamond'){ m=new THREE.Mesh(CH.diamond,CH.diamondMat); m.scale.set(.9+Math.random()*.6,1.3+Math.random()*.7,.9+Math.random()*.6); m.rotation.set(Math.random()*.6,Math.random()*3,Math.random()*.6); }
+    else { m=new THREE.Mesh(i%3===0?CH.gem:CH.dodeca,gemMats[i%5]); m.scale.setScalar(.9+Math.random()*.7); m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3); }
+    m.position.set(x,y,z); L.add(m);
+  }
+  return L;
+}
+function makeChest(type){
+  type = type||'gold';
+  const T = CHT[type], g = new THREE.Group();
+  const base = new THREE.Mesh(CH.base,T.wood); base.position.y=.3; base.castShadow=true; g.add(base);
+  // straps, rim and corner caps in this chest's metal
+  for(const sx of [-.4,.4]){ const st=new THREE.Mesh(CH.strap,T.metal); st.position.set(sx,.3,0); g.add(st); }
+  const rim = new THREE.Mesh(CH.rim,T.metal); rim.position.y=.6; g.add(rim);
+  for(const cx of [-.6,.6]) for(const cz of [-.4,.4]){ const cc=new THREE.Mesh(CH.corner,T.metal); cc.position.set(cx,.3,cz); g.add(cc); }
+  // lock plate with a signature jewel
+  const lockMat = type==='diamond'?CH.diamondMat:type==='pearl'?CH.pearlA:type==='gems'?CH.amethyst:CH.ruby;
+  const plate = new THREE.Mesh(CH.plate,T.metal); plate.position.set(0,.5,.42); g.add(plate);
+  const lockGem = new THREE.Mesh(type==='pearl'?CH.pearl:CH.gem,lockMat); lockGem.position.set(0,.5,.46); lockGem.scale.set(1.1,1.1,.7); g.add(lockGem);
+  // the loot inside (hidden until the lid opens)
+  g.add(makeLoot(type));
+  // lid: arched, banded, set with three jewels
   const lidPivot = new THREE.Group(); lidPivot.position.set(0,.6,-.4);
-  const lid = new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,1.2,10,1,false,0,Math.PI),M.wood);
+  const lid = new THREE.Mesh(CH.lid,T.wood);
   lid.rotation.z = Math.PI/2; lid.rotation.y = Math.PI/2; lid.position.z=.4; lid.castShadow=true;
-  lidPivot.add(lid); g.add(lidPivot);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,.85),M.gold); band.position.y=.45; g.add(band);
-  const lock = new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.06),M.gold); lock.position.set(0,.55,.42); g.add(lock);
-  const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  for(const o of [-.4,.4]){ const lb=new THREE.Mesh(CH.lidBand,T.metal); lb.position.y=o; lid.add(lb); }   // bands follow the lid's own axis
+  lidPivot.add(lid);
+  const lidSet = type==='diamond'?[CH.diamondMat,CH.diamondMat,CH.diamondMat]:type==='pearl'?[CH.pearlA,CH.pearlB,CH.pearlA]:type==='gems'?[CH.ruby,CH.amethyst,CH.emer]:[CH.sapph,CH.emer,CH.sapph];
+  [-.3,0,.3].forEach((x,i)=>{ const jw=new THREE.Mesh(type==='pearl'?CH.pearl:CH.gem,lidSet[i]); jw.position.set(x,.44,.4); lidPivot.add(jw); });
+  g.add(lidPivot);
+  // glow, ground ring, orbiting sparkles, beam (animated in frame()) - all tinted for this kind of treasure
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:T.glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
   spr.scale.set(3,3,1); spr.position.y=1; spr.material.opacity=0; g.add(spr);
-  const light = new THREE.PointLight(0xffc83a,0,10); light.position.y=1; g.add(light);
-  return {group:g,lid:lidPivot,spr,light};
+  const ringMat = new THREE.MeshBasicMaterial({color:T.glow,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const ring = new THREE.Mesh(CH.ring,ringMat); ring.rotation.x=-Math.PI/2; ring.position.y=.06; g.add(ring);
+  const orbMat = new THREE.SpriteMaterial({map:GLOW,color:T.glow,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  const orbs = []; for(let i=0;i<5;i++){ const o=new THREE.Sprite(orbMat); o.scale.set(.45,.45,1); g.add(o); orbs.push(o); }
+  const beamMat = new THREE.MeshBasicMaterial({color:T.glow,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const beam = new THREE.Mesh(CH.beam,beamMat); beam.position.y=4; g.add(beam);
+  g.scale.setScalar(1.2);
+  const light = {intensity:0};      // the golden flash comes from one shared light (chestFlash), see burst()
+  return {group:g,lid:lidPivot,spr,light,ringMat,orbMat,orbs,beamMat,type};
 }
 function placeChests(rnd,count){
   chests.forEach(c=>scene.remove(c.group)); chests = [];
-  let tries = 0;
-  while(chests.length<count && tries++<2000){
+  let tries = 0, minD = count<=10 ? 20 : count<=15 ? 16 : count<=20 ? 13 : count<=25 ? 11 : 10;
+  const typeOff = Math.floor(rnd()*4);
+  while(chests.length<count && tries++<6000){
+    if(tries%1500===0) minD=Math.max(9,minD-2);          // crowded island: allow chests a little closer
     const a=rnd()*Math.PI*2, r=14+rnd()*(ISLAND_R*.78-14), x=Math.cos(a)*r, z=Math.sin(a)*r, h=height(x,z);
-    if(h<LAND_MIN+.6) continue;
-    if(chests.some(c=>Math.hypot(c.x-x,c.z-z)<20)) continue;
+    if(h<LAND_MIN+.6 || nearAnchor(x,z,9)) continue;
+    if(chests.some(c=>Math.hypot(c.x-x,c.z-z)<minD)) continue;
     if(colliders.some(k=>Math.hypot(k.x-x,k.z-z)<k.r+1.2)) continue;
     if(sand.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+1.5)) continue;
-    const c = makeChest(); c.x=x;c.z=z;c.found=false;c.open=0;
+    const c = makeChest(TYPE_LIST[(chests.length+typeOff)%4]); c.x=x;c.z=z;c.found=false;c.open=0;c.baseY=h;
     c.group.position.set(x,h,z); c.group.rotation.y = rnd()*6;
     scene.add(c.group);
     // hide it: ring of rocks/bushes around, leaving a gap
@@ -351,7 +598,7 @@ function placePickups(rnd){
   let tries = 0;
   while(pickups.length<12 && tries++<600){
     const a=rnd()*Math.PI*2, r=Math.sqrt(rnd())*ISLAND_R*.85, x=Math.cos(a)*r, z=Math.sin(a)*r, h=height(x,z);
-    if(h<LAND_MIN+.4 || inSand(x,z)) continue;
+    if(h<LAND_MIN+.4 || inSand(x,z) || nearAnchor(x,z,7)) continue;
     if(pickups.some(p=>Math.hypot(p.x-x,p.z-z)<12)) continue;
     let type = types[pickups.length%3];
     if(type==='time' && (game.mode==='online'||game.mode==='multi')) type='sense';   // server owns the clock online
@@ -374,26 +621,53 @@ function clueFor(c){
   const dx=c.x, dz=c.z+1, d=Math.hypot(dx,dz);
   const ang=Math.atan2(dx,-dz), dir=DIRS[((Math.round(ang/(Math.PI/4))%8)+8)%8];
   const paces=Math.max(5,Math.round(d/5)*5), h=height(c.x,c.z);
-  const where = h<1.2?'near the shore':h<3.4?'on the grassy slopes':'high on the ridge';
-  return `About ${paces} paces ${dir} of the Great Spire, ${where}, hidden in a ring of rocks and bushes.`;
+  const where = h<1.2?'near the shore':h<3.4?(STAGE===1?'on the grassy slopes':STAGE===2?'on the ashen slopes':'on the snowy slopes'):'high on the ridge';
+  return `About ${paces} paces ${dir} of the ${STAGES[STAGE].landmark}, ${where}, hidden in a ring of rocks and bushes. Rumoured to hold ${CHT[c.type||'gold'].word}.`;
 }
 function renderJournal(){
   const j=$('journal');
   j.style.display = journalOn?'block':'none';
   if(!journalOn) return;
   j.innerHTML = '<h3>📜 Treasure Journal</h3>'+chests.map((c,i)=>`<div class="${c.found?'done':''}"><b>${i+1}.</b> ${clueFor(c)}</div>`).join('')
-    + '<div style="opacity:.6;font-size:12px;margin-top:6px;text-align:center">The Great Spire is the tall grey peak at the island\'s centre. Press Tab to close.</div>';
+    + '<div style="opacity:.6;font-size:12px;margin-top:6px;text-align:center">The '+STAGES[STAGE].landmark+' stands at the island\'s centre. Press Tab to close.</div>';
 }
 
 /* ================= PARTICLES ================= */
 const parts = [];
-function burst(pos){
-  for(let i=0;i<26;i++){
-    const m = new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.04),M.coin);
-    m.position.copy(pos).add(new THREE.Vector3(0,.8,0));
-    parts.push({m,v:new THREE.Vector3((Math.random()-.5)*5,4+Math.random()*5,(Math.random()-.5)*5),life:1.4});
+const chestFlash = new THREE.PointLight(0xffc83a,0,12); scene.add(chestFlash);
+const COIN_G=new THREE.CylinderGeometry(.11,.11,.035,10), GEM_G=new THREE.OctahedronGeometry(.11), GEMM={};
+const gemMat = c => GEMM[c] || (GEMM[c]=new THREE.MeshBasicMaterial({color:new THREE.Color(c)}));
+const PEARL_G=new THREE.SphereGeometry(.085,8,6), GEM_COLS=['#ff2a4a','#3a8cff','#2aff8a','#c04aff','#ffb02a'];
+function burst(pos,color,type){
+  chestFlash.position.set(pos.x,pos.y+1.2,pos.z); chestFlash.intensity=3;
+  for(let i=0;i<46;i++){
+    let geo,mat;
+    if(type==='diamond'){ geo=GEM_G; mat=gemMat(i%2?'#ffffff':'#bfeaff'); }
+    else if(type==='pearl'){ geo=PEARL_G; mat=gemMat(i%2?'#fff6f0':'#ffd6e8'); }
+    else if(type==='gems'){ geo=GEM_G; mat=gemMat(GEM_COLS[i%5]); }
+    else { const gem=i%5===0; geo=gem?GEM_G:COIN_G; mat=gem?gemMat(color||'#ffd84a'):M.coin; }
+    const m=new THREE.Mesh(geo,mat);
+    m.position.copy(pos).add(new THREE.Vector3(0,.9,0));
+    parts.push({m,v:new THREE.Vector3((Math.random()-.5)*6,5+Math.random()*6,(Math.random()-.5)*6),life:1.8});
     scene.add(m);
   }
+}
+// rising label: who just took the treasure and what it was worth
+const floats = [];
+function floatText(pos,text,color){
+  const c=document.createElement('canvas'); c.width=800; c.height=96; const g=c.getContext('2d');
+  g.font='bold 44px Segoe UI,sans-serif'; g.textAlign='center'; g.lineWidth=8; g.strokeStyle='rgba(0,0,0,.85)';
+  g.strokeText(text,400,64); g.fillStyle=color; g.fillText(text,400,64);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false,fog:false}));
+  sp.scale.set(10.4,1.25,1); sp.position.set(pos.x,pos.y+2.2,pos.z); sp.renderOrder=11; scene.add(sp);
+  floats.push({sp,life:2.4});
+}
+// a chest is hunted: the loot bursts out, it counts for that team/person, and the chest vanishes from the island
+function chestTaken(c,color,text){
+  c.found=true; c.gone=0;
+  burst(c.group.position,color,c.type);
+  const T=CHT[c.type||'gold'];
+  floatText(c.group.position,text+'  '+T.emoji+' '+T.label,color);
 }
 
 /* ================= AUDIO ================= */
@@ -418,7 +692,7 @@ const keys = {};
 let state = 'menu';   // menu | ready | play | paused | results
 let paused = false;
 const game = {
-  mode:'solo', diff:'normal', teams:[], teamIdx:0, results:[], seed:1, name:'Explorer',
+  mode:'solo', diff:'normal', chests:15, teams:[], teamIdx:0, results:[], seed:1, name:'Explorer',
   timeLeft:0, timeTotal:0, score:0, found:0, hintT:0, beepT:0
 };
 
@@ -492,7 +766,7 @@ function menu(note){
   showScreen(`
     <h1>&#128142; Treasure Isle 3D</h1>
     ${typeof note==='string'?`<p class="sub" style="color:#ff8a8a">${esc(note)}</p>`:''}
-    <p class="sub">Explore the island, follow the treasure detector and dig up every hidden chest before time runs out.</p>
+    <p class="sub">Sail through a haunted storm, hunt treasure on three islands, cross an old rope bridge and paraglide between them.</p>
     <div class="row">
       <button id="bSolo">&#129517; Solo Hunt</button>
       <button id="bCpu" class="alt">&#129302; Play vs Computer</button>
@@ -505,7 +779,14 @@ function menu(note){
 }
 
 function diffButtons(){
-  return `<div class="row" id="diffRow">${Object.keys(DIFF).map(k=>`<button class="alt ${k===game.diff?'sel':''}" data-d="${k}">${DIFF[k].label}<br><small>${DIFF[k].chests} chests &middot; ${fmt(DIFF[k].time)}</small></button>`).join('')}</div>`;
+  return '';
+  return `<div class="row" id="diffRow">${Object.keys(SEC_PER_CHEST).map(k=>`<button class="alt ${k===game.diff?'sel':''}" data-d="${k}">${DIFF_LABEL[k]}<br><small>${SEC_PER_CHEST[k]} s per chest</small></button>`).join('')}</div>`;
+}
+function chestButtons(){
+  return `<label class="lbl">Total treasures</label><p class="sub" style="font-size:12px;margin:0 0 2px">Shared out over the 3 islands (e.g. 30 = 10 + 10 + 10). An island is finished when all its treasure is found &mdash; then everyone moves on.</p><div class="row" id="chestRow">${CHEST_OPTS.map(n=>`<button class="alt ${n===game.chests?'sel':''}" data-c="${n}">${n}</button>`).join('')}</div>`;
+}
+function bindChests(){
+  document.querySelectorAll('#chestRow button').forEach(b=>b.onclick=()=>{ game.chests=+b.dataset.c; document.querySelectorAll('#chestRow button').forEach(x=>x.classList.toggle('sel',x===b)); });
 }
 function bindDiff(){
   document.querySelectorAll('#diffRow button').forEach(b=>b.onclick=()=>{
@@ -517,15 +798,16 @@ function soloSetup(){
   game.mode='solo';
   showScreen(`
     <h2>Solo Hunt</h2>
+    <p class="sub" style="font-size:13px;margin:0 0 6px">Sail through the storm to the <b>Haunted Jungle</b>, cross the <b>old rope bridge</b> to the <b>Volcanic Crags</b>, then <b>paraglide</b> to the <b>Frozen Peak</b> &mdash; hunting treasure on every island.</p>
     <label class="lbl">Your name</label>
     <input id="nm" maxlength="16" placeholder="Explorer" value="${esc(game.name==='Explorer'?'':game.name)}">
-    <label class="lbl">Difficulty</label>
-    ${diffButtons()}
+    
+    ${diffButtons()}${chestButtons()}
     <div class="row"><button id="go">Start Hunt!</button><button id="back" class="alt">Back</button></div>
   `);
-  bindDiff();
+  bindDiff(); bindChests();
   $('back').onclick = menu;
-  $('go').onclick = () => { game.name = $('nm').value.trim()||'Explorer'; game.seed=newSeed(); game.results=[]; startTurn(); };
+  $('go').onclick = () => { game.name = $('nm').value.trim()||'Explorer'; lastName=game.name; cpu.solo=true; initAudio(); cpuStart(); };
 }
 
 let teamCount = 2;
@@ -535,15 +817,14 @@ function teamSetup(){
   const render = () => {
     showScreen(`
       <h2>Team Race &amp; Hunt</h2>
-      <p class="sub" style="font-size:13px;margin:0 0 4px">All teams play together on <b>one screen</b>: sail at the same time and watch each other's ships live, then the screen splits for the hunt. Each team has its own keys.</p>
+      <p class="sub" style="font-size:13px;margin:0 0 4px">All teams play together on <b>one screen</b> and each has its own keys: sail at the same time and watch each other's ships live, then the screen splits for the hunt, the <b>old bridge</b>, the <b>paraglide</b> and all <b>three islands</b>.</p>
       <label class="lbl">Number of teams</label>
       <div class="row" id="tc">${[2,3,4].map(n=>`<button class="alt ${n===teamCount?'sel':''}" data-n="${n}">${n} teams</button>`).join('')}</div>
       <div class="teams">${Array.from({length:teamCount},(_,i)=>`<div><label class="lbl" style="color:${TEAM_COLORS[i]}">Team ${i+1} <span style="opacity:.7;text-transform:none;letter-spacing:0">&mdash; ${KEYSETS[i].lab}</span></label><input class="tn" maxlength="16" placeholder="Team ${i+1}" value="${esc(names[i]||'')}"></div>`).join('')}</div>
-      <label class="lbl">Difficulty</label>
-      ${diffButtons()}
+      ${diffButtons()}${chestButtons()}
       <div class="row"><button id="go">&#9973; Start Team Race!</button><button id="back" class="alt">Back</button></div>
     `);
-    bindDiff();
+    bindDiff(); bindChests();
     document.querySelectorAll('#tc button').forEach(b=>b.onclick=()=>{
       game._names = Array.from(document.querySelectorAll('.tn')).map(i=>i.value);
       names.length=0; names.push(...game._names); teamCount=+b.dataset.n; render();
@@ -628,6 +909,12 @@ document.addEventListener('pointerlockchange',()=>{
   if(!document.pointerLockElement && state==='play'){ paused=true; state='paused'; pauseScreen(); }
 });
 addEventListener('keydown',e=>{
+  if(state==='mpcross'){
+    keys[e.code]=true; if(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')) e.preventDefault();
+    if(e.code==='Escape') crossPause();
+    return;
+  }
+  if(state==='cross'){ if(e.code==='Escape'){ crossPause(); return; } keys[e.code]=true; if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault(); return; }
   if(state==='mphunt'){
     keys[e.code]=true;
     if(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')) e.preventDefault();
@@ -677,7 +964,7 @@ function tryOpen(){
   const c = n.c;
   if(game.mode==='online'){
     const now=performance.now(); if(c.claimAt && now-c.claimAt<600) return;
-    c.claimAt=now; send({t:'claim',idx:chests.indexOf(c)}); return;
+    c.claimAt=now; send({t:'claim',idx:chests.indexOf(c),stage:net.stage}); return;
   }
   c.found=true; game.found++;
   const bonus = Math.round(50*Math.min(1,game.timeLeft/game.timeTotal));
@@ -685,8 +972,8 @@ function tryOpen(){
   game.combo = (now-game.lastFind<=30 && game.combo>0) ? Math.min(game.combo+1,5) : 1;
   game.lastFind = now;
   const pts = (100+bonus)*game.combo; game.score+=pts;
-  burst(c.group.position); c.light.intensity=3; fanfare();
-  toast(`+${pts}${game.combo>1?'  🔥 x'+game.combo+' combo':''}  (${game.found}/${chests.length})`);
+  chestTaken(c,'#ffd23a','+'+pts+(game.combo>1?'  x'+game.combo:'')); fanfare();
+  toast(`${CHT[c.type].emoji} +${pts}${game.combo>1?'  🔥 x'+game.combo+' combo':''}  (${game.found}/${chests.length})`);
   updateHUD();
   if(game.found===chests.length) setTimeout(()=>{ if(state==='play') endTurn('all'); },1400);
 }
@@ -697,8 +984,8 @@ function useHint(){
 }
 
 function updateHUD(){
-  $('timer').textContent = fmt(game.timeLeft);
-  $('timer').classList.toggle('low',game.timeLeft<=20);
+  $('timer').textContent = fmt(game.timeTotal-game.timeLeft);
+  $('timer').classList.remove('low');
   $('found').textContent = game.found+'/'+chests.length;
   $('score').textContent = Math.round(game.score);
 }
@@ -706,14 +993,16 @@ function updateHUD(){
 // minimap
 const mm = $('map').getContext('2d');
 const mapBase = document.createElement('canvas'); mapBase.width=mapBase.height=132;
-{
+function buildMapBase(){
   const g=mapBase.getContext('2d');
+  const pal = STAGE===2 ? ['#1d4f73','#3a3028','#5a4a3c','#7a5a48'] : STAGE===3 ? ['#1d6fa8','#cfe0ee','#f2f7fc','#ffffff'] : ['#1d6fa8','#e6d49c','#4f9a45','#3f7d3a'];
   for(let py=0;py<132;py+=2) for(let px=0;px<132;px+=2){
     const x=(px/132-.5)*2*ISLAND_R*1.15, z=(py/132-.5)*2*ISLAND_R*1.15, h=height(x,z);
-    g.fillStyle = h<LAND_MIN?'#1d6fa8':h<.8?'#e6d49c':h<3.4?'#4f9a45':'#3f7d3a';
+    g.fillStyle = h<LAND_MIN?pal[0]:h<.8?pal[1]:h<3.4?pal[2]:pal[3];
     g.fillRect(px,py,2,2);
   }
 }
+buildMapBase();
 function drawMap(){
   mm.clearRect(0,0,132,132); mm.drawImage(mapBase,0,0);
   const k=132/(2*ISLAND_R*1.15);
@@ -736,7 +1025,8 @@ function movePlayer(dt){
   const sp = (keys.ShiftLeft||keys.ShiftRight?10:6)*dt*(game.boostT>0?1.5:1)*(inSand(player.x,player.z)?.4:1), len=Math.hypot(f,s);
   const fx=-Math.sin(player.yaw), fz=-Math.cos(player.yaw), rx=Math.cos(player.yaw), rz=-Math.sin(player.yaw);
   const dx=(fx*f+rx*s)/len*sp, dz=(fz*f+rz*s)/len*sp;
-  const ok = (x,z) => height(x,z)>LAND_MIN-.1;
+  const inWater = height(player.x,player.z)<LAND_MIN-.1;
+  const ok = (x,z) => height(x,z)>LAND_MIN-.1 || (inWater && height(x,z)>=height(player.x,player.z));   // never trapped: stepping toward land is always allowed
   let nx=player.x+dx, nz=player.z+dz;
   if(!ok(nx,player.z)) nx=player.x;
   if(!ok(nx,nz)) nz=player.z;
@@ -747,17 +1037,22 @@ function movePlayer(dt){
   player.x=nx; player.z=nz;
 }
 
+let stuckT = 0;
 const HEAT = [[.85,'BURNING HOT!'],[.62,'HOT'],[.4,'WARM'],[.2,'COOL'],[0,'COLD']];
 function update(dt){
   if(game.mode==='online'){
     game.timeLeft = Math.max(0,(net.endAt-Date.now())/1000);
     net.posT -= dt;
-    if(net.posT<=0){ send({t:'pos',x:+player.x.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3)}); net.posT=.1; }
+    if(net.posT<=0){ send({t:'pos',x:+player.x.toFixed(2),z:+player.z.toFixed(2),yaw:+player.yaw.toFixed(3),st:net.stage}); net.posT=.1; }
   } else {
     game.timeLeft -= dt;
     if(game.timeLeft<=0){ game.timeLeft=0; updateHUD(); endTurn('time'); return; }
   }
   movePlayer(dt);
+  if(height(player.x,player.z)<.1){        // standing in water: wash ashore after a moment
+    stuckT+=dt;
+    if(stuckT>.6){ const sp=safeSpot(player.x,player.z); player.x=sp.x; player.z=sp.z; stuckT=0; toast('\uD83C\uDF0A Washed ashore!'); }
+  } else stuckT=0;
   game.boostT = Math.max(0,(game.boostT||0)-dt);
   if(keys.Space && player.jy<=.001 && player.vy===0) player.vy=7.5;
   player.vy -= 22*dt; player.jy += player.vy*dt;
@@ -766,7 +1061,7 @@ function update(dt){
     if(p.got) continue;
     if(Math.hypot(p.x-player.x,p.z-player.z)<1.8 && player.jy<2.5){ p.got=true; scene.remove(p.m); collect(p.type); }
   }
-  const st=[]; if(inSand(player.x,player.z)) st.push('🌀 Quicksand!'); if(game.boostT>0) st.push('⚡ Speed '+Math.ceil(game.boostT));
+  const st=[]; if(inSand(player.x,player.z)) st.push(STAGE===2?'🔥 Scorched ground!':STAGE===3?'🧊 Thin ice!':'🌀 Quicksand!'); if(game.boostT>0) st.push('⚡ Speed '+Math.ceil(game.boostT));
   if(game.combo>1 && game.mode!=='online' && game.timeTotal-game.timeLeft-game.lastFind<=30) st.push('🔥 Combo x'+game.combo);
   $('status').textContent = st.join('    ');
   const deg=((-player.yaw*180/Math.PI)%360+360)%360;
@@ -1011,7 +1306,7 @@ function thunder(){
 
 
 /* --- persistent storm weather + torch (stays on for the whole hunt) --- */
-const WX = {on:false,mode:'sail',L:{age:9,on:false},nextStrike:1,f:0,t0:0,fr:0};
+const WX = {on:false,mode:'sail',L:{age:9,on:false},nextStrike:1,f:0,t0:0,fr:0,tint:[1,1,1]};
 scene.add(camera);
 const torch = new THREE.PointLight(0xff9a4a,0,46,2); scene.add(torch);
 const torchModel = new THREE.Group(); torchModel.visible=false;
@@ -1030,14 +1325,18 @@ const torchModel = new THREE.Group(); torchModel.visible=false;
 function enterWeather(mode){
   if(!kit) kit=buildKit();
   WX.mode=mode; WX.nextStrike=.5; WX.L.on=false; kit.bolt.visible=false;
+  kit.wisps.forEach(w=>{ w.s.visible=(mode!=='cross'); });
   if(!WX.on){
     WX.on=true; WX.t0=performance.now(); WX.fr=0;
     scene.add(kit.group); water.visible=false;
     scene.background=new THREE.Color(0x03070a);
-    hemi.color.set(0x4f7a88); hemi.groundColor.set(0x0a1410); sun.color.set(0x6f8fb8);
+    { const fx=STAGE_FX[STAGE]; hemi.color.set(fx.hemi); hemi.groundColor.set(fx.ground); sun.color.set(fx.sun); WX.tint=fx.tint; kit.rain.material.color.setHex(fx.rain); }
     startStormAudio();
   }
-  if(mode==='sail'){
+  if(mode==='cross'){
+    camera.fov=72; scene.fog=new THREE.Fog(0x0b161a,25,240);
+    torchModel.visible=false; kit.ghost.g.visible=false;
+  } else if(mode==='sail'){
     camera.fov=62; scene.fog=new THREE.Fog(SKYC,25,175);
     torch.intensity=0; torchModel.visible=false; kit.ghost.g.visible=true;
   } else {
@@ -1090,8 +1389,8 @@ function stormLight(dt,t,mode){
   WX.f=f;
   hemi.intensity=(hunt?.16:.3)+f*(hunt?1.5:1.2);
   sun.intensity=(hunt?.05:.22)+f*(hunt?.7:.6);
-  kit.dome.material.color.setScalar(.9+f*3);
-  const b=hunt?[.04,.085,.095]:[.07,.15,.165];
+  { const m=.9+f*3, T=WX.tint; kit.dome.material.color.setRGB(m*T[0],m*T[1],m*T[2]); }
+  const b=hunt?STAGE_FX[STAGE].fog:[.07,.15,.165];
   scene.fog.color.setRGB(b[0]+f*.4,b[1]+f*.45,b[2]+f*.5);
   kit.cyc.pts.material.color.setScalar(1+f*2.2);
   return f;
@@ -1161,15 +1460,28 @@ function isCaptain(){
 function showCap(txt){ const c=$('rcap'); c.textContent=txt; c.className=''; void c.offsetWidth; c.className='on'; }
 function showWin(html){ const w=$('rwin'); w.innerHTML=html; w.style.opacity=1; clearTimeout(showWin.t); showWin.t=setTimeout(()=>w.style.opacity=0,3200); }
 
-// where to put a team's hunters: walk from the ship toward the island centre until we hit dry land
+// "dry" = solid ground you can walk on: above the beach, not quicksand, and not a lone patch beside the water
+const dryAt = (x,z) => height(x,z)>1.0 && !inSand(x,z) && height(x+1.5,z)>.6 && height(x-1.5,z)>.6 && height(x,z+1.5)>.6 && height(x,z-1.5)>.6;
+// nearest dry ground to any point, even one far out at sea (searches outward in rings)
+function safeSpot(x,z){
+  if(dryAt(x,z)) return {x,z};
+  for(let r=1.5;r<=190;r+=1.5){
+    const n=Math.max(8,Math.round(r*.6));
+    for(let i=0;i<n;i++){
+      const a=i/n*Math.PI*2+r*.37, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r;
+      if(dryAt(px,pz)) return {x:px,z:pz};
+    }
+  }
+  return {x:0,z:6};          // the island's start meadow
+}
+// where to put a team's hunters: the shore nearest the ship, a couple of steps inland, teammates side by side
 function landingSpot(x,z,slot){
   const r=Math.hypot(x,z)||1, ux=-x/r, uz=-z/r;
-  let px=x, pz=z;
-  for(let i=0;i<140;i++){ if(height(px,pz)>1.0) break; px+=ux; pz+=uz; }
-  px+=ux*2; pz+=uz*2;
+  let sp=safeSpot(x,z);
+  if(dryAt(sp.x+ux*2,sp.z+uz*2)) sp={x:sp.x+ux*2,z:sp.z+uz*2};
   const off=((slot||0)%4-1.5)*2.2, tx=-uz, tz=ux;
-  if(height(px+tx*off,pz+tz*off)>LAND_MIN+.2){ px+=tx*off; pz+=tz*off; }
-  return {x:px,z:pz};
+  if(dryAt(sp.x+tx*off,sp.z+tz*off)) sp={x:sp.x+tx*off,z:sp.z+tz*off};
+  return sp;
 }
 
 // Crew stand on the deck (the captain at the helm, everyone else on the foredeck); crew see through their own eyes.
@@ -1272,6 +1584,8 @@ function finishRace(spotOv){
   const go=()=>{
     if(race!==R) return;
     const s=myShip(), slot=R.opts.slot?R.opts.slot():0, spot=spotOv||landingSpot(s.x,s.z,slot), cb=R.opts.done;
+    const fix=sp=>{ if(sp && sp.x!==undefined && !dryAt(sp.x,sp.z)){ const f=safeSpot(sp.x,sp.z); sp.x=f.x; sp.z=f.z; } };
+    if(Array.isArray(spot)) spot.forEach(fix); else fix(spot);
     leaveStorm(false); race=null;
     if(cb) cb(spot);
     setTimeout(()=>{ $('rfade').style.opacity=0; },60);
@@ -1402,6 +1716,24 @@ function stepShip(s,dt,t){
   if(height(bx,bz)>-.3 || height(s.x,s.z)>-.3) landSail(s);
 }
 
+// sea map: the island, every ship (your own ringed), and the cyclone to steer around
+const seaCtx = $('seamap').getContext('2d');
+function drawSeaMap(R){
+  const g=seaCtx, W=150, H=225, X0=-110, X1=110, Z0=-90, Z1=250, px=x=>(x-X0)/(X1-X0)*W, pz=z=>(z-Z0)/(Z1-Z0)*H;
+  g.clearRect(0,0,W,H); g.fillStyle='#0a2232'; g.fillRect(0,0,W,H);
+  g.fillStyle='#e6d49c'; g.beginPath(); g.ellipse(px(0),pz(0),70/(X1-X0)*W,70/(Z1-Z0)*H,0,0,7); g.fill();     // beach
+  g.fillStyle='#3a8a45'; g.beginPath(); g.ellipse(px(0),pz(0),55/(X1-X0)*W,55/(Z1-Z0)*H,0,0,7); g.fill();     // jungle
+  g.fillStyle='#ffd23a'; g.beginPath(); g.arc(px(0),pz(-1),3,0,7); g.fill();                                  // beacon
+  if(SW.cycA>.1){ g.fillStyle='rgba(255,110,80,.35)'; g.beginPath(); g.ellipse(px(SW.cx),pz(SW.cz),28/(X1-X0)*W,28/(Z1-Z0)*H,0,0,7); g.fill(); g.strokeStyle='rgba(255,150,120,.8)'; g.stroke(); }
+  const me=myShip();
+  for(const sh of R.ships){
+    g.save(); g.translate(px(sh.x),pz(sh.z)); g.rotate(-sh.yaw);
+    g.fillStyle=TEAM_COLORS[sh.def.team]; g.strokeStyle='#000'; g.lineWidth=1.2;
+    g.beginPath(); g.moveTo(0,-7); g.lineTo(5,6); g.lineTo(-5,6); g.closePath(); g.fill(); g.stroke();
+    if(!R.multi && sh===me){ g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); g.arc(0,0,9,0,7); g.stroke(); }
+    g.restore();
+  }
+}
 function updateRace(dt){
   const R=race, k=kit, n=R.n, t=(Date.now()-R.t0)/1000, me=(race.multi?leaderShip(race):myShip());
   const captain=isCaptain(), local=!!R.opts.local;
@@ -1614,6 +1946,7 @@ function updateRace(dt){
   const spl=R.view==='deck'?clamp(R.bump*1.4+prox*.5+R.danger*.6+R.jolt*.45,0,.85):0;
   R.splash+=(spl-R.splash)*Math.min(1,dt*6); $('rsplash').style.opacity=R.splash.toFixed(2);
 
+  drawSeaMap(R);
   stormRain(dt);
 }
 
@@ -1627,6 +1960,522 @@ addEventListener('mousemove',e=>{
 });
 
 
+
+/* ================= CROSSINGS: the old rope bridge (island 1 -> 2) and the paraglide (island 2 -> 3) ================= */
+// Each crossing is its own little scene built on the stormy sea. startCrossing(kind,seed,cb) plays it; cb(result) fires on arrival.
+const XS = {on:false,kind:null,t:0,cb:null,lookYaw:0,lookPitch:0,drag:false,obj:null};
+let xCapT = 0;
+function xCap(msg,sec){ const e=$('xcap'); e.textContent=msg; e.style.opacity=1; xCapT=sec||2.4; }
+
+// the cyclone funnel (same particles as the sea voyage)
+function stormCyclone(t){
+  const k=kit, C=k.cyc; C.g.visible=SW.cycA>.01; C.g.position.set(SW.cx,-3,SW.cz);
+  if(!C.g.visible) return;
+  C.pts.material.opacity=.5*SW.cycA; C.spray.material.opacity=.5*SW.cycA;
+  const pa=C.pts.geometry.attributes.position.array;
+  for(let i=0;i<C.n;i++){
+    const h=C.h[i], r=3+Math.pow(h,1.6)*40+C.j[i]*(2+h*10), ang=C.a[i]+t*(2.6-1.6*h);
+    pa[i*3]=Math.cos(ang)*r+Math.sin(h*4+t*.9)*h*9; pa[i*3+1]=h*115; pa[i*3+2]=Math.sin(ang)*r+Math.cos(h*3+t*.7)*h*6;
+  }
+  C.pts.geometry.attributes.position.needsUpdate=true;
+  const sa=C.spray.geometry.attributes.position.array;
+  for(let i=0;i<C.sn;i++){
+    const ang=C.sa[i]+t*(3.4-C.sr[i]*.06), r=C.sr[i]+Math.sin(t*2+i)*1.5;
+    sa[i*3]=Math.cos(ang)*r; sa[i*3+1]=1+(i%9)*.8+Math.abs(Math.sin(t*3+i))*2; sa[i*3+2]=Math.sin(ang)*r;
+  }
+  C.spray.geometry.attributes.position.needsUpdate=true;
+  C.caps.forEach((s,i)=>{ const a=i*.63+t*.35; s.position.set(Math.cos(a)*(28+(i%3)*7),116+(i%2)*6,Math.sin(a)*(28+(i%3)*7)); s.material.opacity=.9*SW.cycA; });
+  for(const d of C.debris){
+    const a=d.a+t*(2.2-d.h*1.3), r=3+Math.pow(d.h,1.6)*40*.9+d.r*.2;
+    d.m.position.set(Math.cos(a)*r,d.h*115,Math.sin(a)*r); d.m.rotation.set(t*3+d.a,t*2,t);
+  }
+}
+// weather for a crossing: stormy sea, cyclone, rain, lightning and the carried torch
+function crossWeather(dt,t,cx,cz,multi){
+  SW.t=t; SW.amp=1.15; SW.flood=1.0; SW.cx=cx; SW.cz=cz; SW.cycA=1; SW.surges.length=0;
+  const f=stormLight(dt,t,'sail');
+  stormWater(t); stormCyclone(t); stormRain(dt);
+  if(multi){ kit.dome.rotation.y+=dt*.008; return f; }       // split-screen: every viewport places its own sky, rain and torch
+  kit.sky.position.copy(camera.position); kit.dome.rotation.y+=dt*.008;
+  const fl=1+Math.sin(t*17)*.08+Math.sin(t*7.3)*.06+(Math.random()-.5)*.07;
+  torch.position.set(camera.position.x,camera.position.y+.35,camera.position.z); torch.intensity=1.8*fl;
+  const u=torchModel.userData; u.flame.scale.setScalar(.32*fl); u.core.scale.setScalar(.13*fl);
+  return f;
+}
+
+function startCrossing(kind,seed,cb){
+  if(XS.on) endCrossing();
+  if(!kit) kit=buildKit();
+  XS.on=true; XS.kind=kind; XS.t=0; XS.cb=cb; XS.lookYaw=0; XS.lookPitch=0; XS.drag=false; XS.multi=false; XS.finished=false; XS.allDone=null; XS.actors=null;
+  clearChests(); pickups.forEach(p=>scene.remove(p.m)); pickups.length=0;
+  terrain.visible=false; worldGroup.visible=false;
+  net.avatars.forEach(a=>{ a.g.visible=false; });
+  enterWeather('cross'); torchModel.visible=(kind==='bridge');       // a torch in hand on the bridge; hands on the brakes in the glider
+  $('hudroot').style.display='none'; $('board').style.display='none';
+  $('xhud').style.display='block'; $('xcap').style.opacity=0;
+  state='cross';
+  const actors=[{i:0,ctl:null,cam:camera,single:true,done:false}];
+  XS.obj = kind==='bridge' ? bridgeBuild(seed,actors) : glideBuild(seed,actors);
+  XS.actors=actors;
+}
+function endCrossing(){
+  if(!XS.on) return;
+  XS.on=false; net.crossK=0;
+  if(XS.paused){ XS.paused=false; hideScreen(); }
+  if(XS.obj){ XS.obj.dispose(); XS.obj=null; }
+  $('xhud').style.display='none';
+  terrain.visible=true; worldGroup.visible=true;
+  net.avatars.forEach(a=>{ a.g.visible=true; });
+  camera.fov=70; camera.updateProjectionMatrix(); camera.rotation.set(0,0,0);
+}
+function crossPause(){
+  if(!XS.on || XS.paused) return;
+  XS.paused=true; for(const k in keys) keys[k]=false;
+  showScreen(`<h2>Paused</h2><p class="sub">${net.ws&&!net.cpu?'The storm does not wait for the other players!':net.cpu?'The storm clock keeps running.':'Everything is on hold.'}</p>
+    <div class="row"><button id="xres">Resume</button><button id="xquit" class="alt">Quit to Menu</button></div>`);
+  $('xres').onclick=()=>{ XS.paused=false; hideScreen(); };
+  $('xquit').onclick=()=>{ XS.paused=false; menu(); };
+}
+function crossFinish(result){
+  const cb=XS.cb; XS.cb=null; endCrossing();
+  if(cb) cb(result);
+}
+function crossUpdate(dt){
+  if(!XS.on || !XS.obj || XS.paused) return;
+  XS.t+=dt; XS.obj.update(dt,XS.t);
+  if(net.ws && net.crossK && XS.obj.pack){          // tell the others where we are on the bridge / in the air
+    net.xposT=(net.xposT||0)-dt;
+    if(net.xposT<=0){ net.xposT=.125; send({t:'xpos',k:net.crossK,d:XS.obj.pack()}); }
+  }
+  if(net.crossDeadline){ const e=$('xinfo'); e.textContent+='   \u00b7   \u23F3 storm closes in '+fmt((net.crossDeadline-Date.now())/1000); }
+  if(xCapT>0){ xCapT-=dt; if(xCapT<=0) $('xcap').style.opacity=0; }
+}
+
+/* ---------- shared scenery ---------- */
+const ROCKM = new THREE.MeshLambertMaterial({color:0x2a2c33,flatShading:true});
+const ROCKM2 = new THREE.MeshLambertMaterial({color:0x1d1f25,flatShading:true});
+function woodTex(){
+  const W=256,H=128,c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#6b4a2c'); gr.addColorStop(.5,'#5a3d22'); gr.addColorStop(1,'#432c19'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const r=mulberry32(99);
+  for(let i=0;i<46;i++){ g.strokeStyle=`rgba(${r()<.5?'25,14,6':'120,86,52'},${.12+r()*.2})`; g.lineWidth=.6+r()*1.6; const y=r()*H; g.beginPath(); g.moveTo(0,y); g.bezierCurveTo(W*.3,y+(r()-.5)*8,W*.6,y+(r()-.5)*8,W,y+(r()-.5)*6); g.stroke(); }   // grain
+  for(let i=0;i<22;i++){ g.strokeStyle=`rgba(${r()<.6?'190,160,120':'10,5,2'},${.25+r()*.3})`; g.lineWidth=.7+r(); const x=r()*W,y=r()*H; g.beginPath(); g.moveTo(x,y); g.lineTo(x+(r()-.5)*60,y+(r()-.5)*30); g.stroke(); }   // scratches
+  for(let i=0;i<6;i++){ g.strokeStyle='rgba(0,0,0,.85)'; g.lineWidth=1.6; let x=r()*W,y=r()*H; g.beginPath(); g.moveTo(x,y); for(let k=0;k<6;k++){ x+=(r()-.3)*22; y+=(r()-.5)*14; g.lineTo(x,y); } g.stroke(); }   // cracks
+  for(let i=0;i<5;i++){ g.fillStyle=`rgba(40,70,30,${.12+r()*.15})`; g.beginPath(); g.ellipse(r()*W,r()*H,10+r()*26,6+r()*10,0,0,7); g.fill(); }   // moss
+  for(let i=0;i<4;i++){ const x=r()*W,y=r()*H; g.fillStyle='rgba(20,10,4,.7)'; g.beginPath(); g.ellipse(x,y,4+r()*3,3,0,0,7); g.fill(); g.strokeStyle='rgba(20,10,4,.5)'; g.beginPath(); g.ellipse(x,y,7,5,0,0,7); g.stroke(); }  // knots
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+// a mountain massif: jagged rock heaps topped by a flat ledge at deck height
+function buildMassif(cx,cz,dir,topY){
+  const g=new THREE.Group(), rnd=mulberry32(Math.floor(cz*13+7));
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(70,topY+24,50),ROCKM); slab.position.set(cx,(topY-24)/2,cz+dir*0); g.add(slab);
+  for(let i=0;i<16;i++){
+    const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),i%3?ROCKM:ROCKM2), s=8+rnd()*20;
+    const behind=dir*(18+rnd()*60);
+    m.scale.set(s*(.8+rnd()*.7),s*(.8+rnd()*2.4),s*(.8+rnd()*.7)); m.position.set(cx+(rnd()-.5)*110,s*.6-6+(i<8?0:rnd()*14),cz+behind); m.rotation.set(rnd(),rnd()*6,rnd()*.5); g.add(m);
+  }
+  for(let i=0;i<5;i++){      // tall peaks behind
+    const m=new THREE.Mesh(new THREE.ConeGeometry(12+rnd()*10,70+rnd()*60,6),ROCKM2); m.position.set(cx+(rnd()-.5)*100,30,cz+dir*(40+rnd()*40)); g.add(m);
+  }
+  return g;
+}
+function buildStacks(rnd,zmin,zmax,count){          // sea stacks make it feel like a canyon of rock
+  const g=new THREE.Group();
+  for(let i=0;i<count;i++){
+    const side=i%2?1:-1, x=side*(26+rnd()*48), z=zmin+rnd()*(zmax-zmin), h=26+rnd()*40, r=3+rnd()*5;
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r*1.2,h+8,6+Math.floor(rnd()*3)),i%3?ROCKM:ROCKM2); m.position.set(x,h/2-4,z); m.rotation.y=rnd()*6; g.add(m);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.6,h*.25,5),ROCKM2); cap.position.set(x,h+4+h*.1,z); g.add(cap);
+  }
+  return g;
+}
+function torchPost(x,y,z,col){          // a lit post: wooden pole + flame glow
+  const g=new THREE.Group();
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,2.4,6),X.deadWood); pole.position.y=1.2; g.add(pole);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:col||0xff9a3a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false})); sp.scale.set(3.4,3.4,1); sp.position.y=2.6; g.add(sp);
+  g.userData.flame=sp; g.position.set(x,y,z); return g;
+}
+function disposeGroup(g){
+  g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); const m=o.material; if(m){ if(m.map && m.map!==GLOW) m.map.dispose(); if(m!==ROCKM&&m!==ROCKM2) m.dispose(); } });
+}
+
+// someone else crossing: body, head, name label and (on the bridge) a torch glow, so you can see where everybody is
+function makeBridgeAvatar(name,hex){
+  const g=new THREE.Group(), col=new THREE.Color(hex);
+  const mat=new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.35});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,1.2,10),mat); body.position.y=.6; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),new THREE.MeshLambertMaterial({color:0xffe0bd,emissive:0x442a18})); head.position.y=1.5; g.add(head);
+  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,.7,6),new THREE.MeshBasicMaterial({color:0x4a2d16})); stick.position.set(.42,1.5,-.1); g.add(stick);
+  const mk=(c,sc,op)=>{ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:c,blending:THREE.AdditiveBlending,transparent:true,opacity:op,depthWrite:false,fog:false})); sp.scale.set(sc,sc,1); sp.position.set(.42,1.95,-.1); return sp; };
+  g.add(mk(0xff9a3a,1.3,1),mk(0xffb060,8,.35));
+  const lab=labelSprite(name,hex); lab.position.y=3.3; lab.scale.set(4.2,1.05,1); g.add(lab);
+  g.rotation.order='YXZ'; return g;
+}
+
+/* ================= THE OLD BRIDGE ================= */
+// Rotting planks, half-broken boards, gaps, snapped ropes; the whole bridge sways in the cyclone's wind.
+function bridgeBuild(seed,actors){
+  const rnd=mulberry32((seed^0x51ED27)>>>0), L0=30, L1=115, PW=.62, N=Math.floor((L1-L0)/PW), DECK=18;
+  const grp=new THREE.Group(); scene.add(grp);
+  const tex=woodTex();
+  const planksMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(3.2,.14,.52),new THREE.MeshLambertMaterial({map:tex}),N);
+  planksMesh.frustumCulled=false; planksMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(planksMesh);
+  const planks=[]; let miss=0, cool=0;
+  const bigGaps=[.27,.5,.73].map(f=>{ let g=Math.round(N*f); while(g%36<6) g++; return g; });          // three wide gaps that need a jump
+  for(let i=0;i<N;i++){
+    const p={i,s:L0+(i+.5)*PW,state:'ok',half:0,weak:false,broke:false,stepT:0,fallT:0,tilt:0};
+    const safe=i<7||i>N-8||(i%36<3)||cool>0||bigGaps.some(g=>i>=g-4&&i<g);                                     // solid start, end, checkpoints, and 3 solid boards after every gap so you can jump again
+    if(bigGaps.some(g=>i>=g&&i<g+3)) p.state='missing';
+    else if(!safe){
+      const r=rnd();
+      if(r<.11 && miss<2) p.state='missing';
+      else if(r<.21) p.half=rnd()<.5?-1:1;                                         // only one side of the board is left
+      else if(r<.29) p.weak=true;                                                  // rotten: breaks if you stand on it
+      else if(r<.42) p.tilt=(rnd()-.5)*.35;
+    }
+    if(p.state==='missing') miss++; else { if(miss>0) cool=3; else if(cool>0) cool--; miss=0; }
+    planks.push(p);
+    planksMesh.setColorAt(i,new THREE.Color().setHSL(.08+rnd()*.02,.35,.13+rnd()*.15-(p.weak?.05:0)));
+  }
+  planksMesh.instanceColor.needsUpdate=true;
+  // ropes, posts, stringers (instanced, deformed with the deck every frame)
+  const segGeo=new THREE.BoxGeometry(1,1,1), ropeMat=new THREE.MeshLambertMaterial({color:0x3a2c1e}), woodMat=new THREE.MeshLambertMaterial({color:0x2a1d12});
+  const R=Math.ceil((N-2)/2), ropes=new THREE.InstancedMesh(segGeo,ropeMat,R*2), stringers=new THREE.InstancedMesh(segGeo,woodMat,R*2);
+  const PC=Math.ceil(N/6), posts=new THREE.InstancedMesh(segGeo,woodMat,PC*2);
+  [ropes,stringers,posts].forEach(m=>{ m.frustumCulled=false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(m); });
+  const snapped=new Uint8Array(R*2); for(let i=0;i<R*2;i++) snapped[i]=(i%R>4&&i%R<R-5&&rnd()<.08)?1:0;       // snapped handrail sections
+  // splinters: sharp broken bits sticking out of the planks next to a missing/half board
+  const splinters=[]; for(const p of planks){ if(p.state==='missing'||p.half){ for(let k=0;k<3;k++){ const nb=Math.min(N-1,Math.max(0,p.i+(rnd()<.5?-1:1))); splinters.push({nb,x:(p.half?-p.half*(.2+rnd()*1.2):(rnd()-.5)*3),z:(rnd()-.5)*.35,rx:(rnd()-.5)*.8,rz:(rnd()-.5)*1.2,s:.25+rnd()*.4}); } } }
+  const spl=new THREE.InstancedMesh(segGeo,woodMat,Math.max(1,splinters.length)); spl.frustumCulled=false; spl.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(spl);
+  // lanterns
+  const lanterns=[]; [12,36,60,84,108,128].forEach((k,i)=>{ if(k>=N) return; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xff9a3a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false})); sp.scale.set(3.2,3.2,1); grp.add(sp); lanterns.push({sp,k,side:i%2?1:-1}); });
+  // the mountains at each end, torch-lit gates, and rock stacks rising out of the sea on both sides
+  const m0=buildMassif(0,L0-25,-1,DECK), m1=buildMassif(0,L1+25,1,DECK); grp.add(m0,m1,buildStacks(rnd,28,120,18));
+  for(const [z,sg] of [[L0-1.5,1],[L1+1.5,1]]) for(const sx of [-2.4,2.4]){ grp.add(torchPost(sx,DECK,z)); }
+  const gate=new THREE.Mesh(new THREE.BoxGeometry(5.6,.3,.3),X.deadWood); gate.position.set(0,DECK+2.4,L0-1.5); grp.add(gate);
+  const gate2=gate.clone(); gate2.position.z=L1+1.5; grp.add(gate2);
+  // three more cyclones tearing across the sea on both sides of the bridge (the sailing storm's own funnel is the fourth)
+  const miniCyc=(x,z,sc,spin)=>{
+    const g=new THREE.Group(), n=520, hh=new Float32Array(n), aa=new Float32Array(n), jj=new Float32Array(n), cp=new Float32Array(n*3), cc=new Float32Array(n*3);
+    for(let i=0;i<n;i++){ const h=Math.pow(Math.random(),.8); hh[i]=h; aa[i]=Math.random()*6.283; jj[i]=Math.random()-.5; const v=.5-.4*h; cc[i*3]=v+.05; cc[i*3+1]=v+.12; cc[i*3+2]=v+.15; }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(cp,3)); geo.setAttribute('color',new THREE.BufferAttribute(cc,3));
+    const soft=radTex([[0,'rgba(255,255,255,1)'],[.4,'rgba(255,255,255,.5)'],[1,'rgba(255,255,255,0)']]);
+    const pts=new THREE.Points(geo,new THREE.PointsMaterial({size:8*sc,map:soft,vertexColors:true,transparent:true,opacity:.7,depthWrite:false})); pts.frustumCulled=false; g.add(pts);
+    const cap=new THREE.Sprite(new THREE.SpriteMaterial({map:soft,color:0x0b1216,transparent:true,opacity:.85,fog:false,depthWrite:false})); cap.scale.set(80*sc,55*sc,1); cap.position.y=112*sc; g.add(cap);
+    g.position.set(x,-3,z);
+    return {g,x,z,update(t){
+      const pa=geo.attributes.position.array;
+      for(let i=0;i<n;i++){ const h=hh[i], r=(3+Math.pow(h,1.6)*40+jj[i]*(2+h*10))*sc, ang=aa[i]+t*spin*(2.6-1.6*h); pa[i*3]=Math.cos(ang)*r+Math.sin(h*4+t*.9)*h*9*sc; pa[i*3+1]=h*115*sc; pa[i*3+2]=Math.sin(ang)*r+Math.cos(h*3+t*.7)*h*6*sc; }
+      geo.attributes.position.needsUpdate=true;
+      g.position.set(x+Math.sin(t*.11+x)*9,-3,z+Math.cos(t*.09+z)*12);
+    }};
+  };
+  const sideCyc=[miniCyc(64,56,.85,1),miniCyc(74,108,1,-1),miniCyc(-72,38,.9,-1)];
+  sideCyc.forEach(c=>grp.add(c.g));
+  const dummy=new THREE.Object3D(), mats=planks.map(()=>new THREE.Matrix4()), tmpM=new THREE.Matrix4(), q=new THREE.Quaternion(), zAxis=new THREE.Vector3(0,0,1), A=new THREE.Vector3(), Bv=new THREE.Vector3(), Cv=new THREE.Vector3();
+  const PX=new Float32Array(N+3), PY=new Float32Array(N+3), PZ=new Float32Array(N+3), PYAW=new Float32Array(N+3), PROLL=new Float32Array(N+3);
+  // the deck's shape over time: sways side to side, sags in the middle, thrashes harder near the cyclone
+  const shape=(s,t,o)=>{
+    const u=clamp((s-L0)/(L1-L0),0,1), env=Math.pow(Math.max(0,Math.sin(Math.PI*u)),.8);
+    const gust=1+1.3*Math.exp(-Math.pow(SW.cz-s,2)/5000)*SW.cycA;
+    o.x=env*gust*(2.3*Math.sin(.55*t+s*.045)+1.0*Math.sin(1.4*t+s*.11));
+    o.y=DECK-2.6*Math.sin(Math.PI*u)+env*.4*Math.sin(1.6*t+s*.2)*gust*.6;
+    o.roll=.045*env*gust*Math.sin(.9*t+s*.07); o.env=env; o.gust=gust;
+  };
+  const sh0={}, sh1={}, sh2={};
+  const supportAt=(s,l)=>{
+    return true;      // the old bridge LOOKS broken (gaps, split boards, rotten planks) but it always holds: nobody falls
+    if(s<L0-.2||s>L1+.2) return true;
+    const f=(s-L0)/PW, i=Math.floor(f), fr=f-i, ok=p=>p&&p.state!=='missing'&&!p.broke&&!(p.half&&l*p.half<-.55);
+    if(ok(planks[i])) return true;
+    if(fr<.14 && ok(planks[i-1])) return true;           // forgiving at board edges
+    if(fr>.86 && ok(planks[i+1])) return true;
+    return false;
+  };
+  // one walker per player (single-player has one; the same-screen race has one per team, each with its own keys and viewport)
+  const mkW=()=>({s:L0-16,l:0,py:0,vy:0,grounded:true,cp:L0-8,falls:0,fallingT:0,jumpHeld:false,creak:1,respawnAt:0,done:false});
+  actors.forEach(ac=>{ ac.P=mkW(); });
+  const single=actors.length===1 && !!actors[0].single;
+  const say=(ac,msg,sec)=>{ if(ac.say) ac.say(msg,sec); else xCap(msg,sec); };
+  const fade=$('rfade');
+  const hud={title:$('xtitle'),fill:$('xfill'),info:$('xinfo'),tips:$('xtips')};
+  if(single){
+    hud.title.textContent='🌉 THE OLD BRIDGE · Island 1 → Island 2'; hud.tips.innerHTML='<b>W</b> walk &nbsp; <b>A/D</b> balance &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump gaps &nbsp; drag mouse to look<br>The old bridge is cracked and rotten, but it holds. Keep walking!';
+  }
+  actors.forEach(ac=>say(ac,'🌉 The old bridge sways over the cyclone…',3.4));
+  // other people on the bridge
+  let curT=0; const remotes=new Map(), rs0={}, rs1={}, rs2={};
+  const deckPlace=(av,s,l,py)=>{
+    shape(s,curT,rs0); shape(s+.4,curT,rs1); shape(s-.4,curT,rs2);
+    const yaw=Math.atan2(rs1.x-rs2.x,.8);
+    av.position.set(rs0.x+l*Math.cos(yaw),rs0.y+.07+py,s-l*Math.sin(yaw)); av.rotation.set(0,Math.PI+yaw*.5,rs0.roll*.8);
+  };
+  actors.forEach(ac=>{ if(!single){ ac.avatar=makeBridgeAvatar(ac.name||('Player '+((ac.i||0)+1)),ac.color||'#ffffff'); grp.add(ac.avatar); } });
+  const avatars=(dt,t)=>{
+    curT=t;
+    for(const ac of actors) if(ac.avatar) deckPlace(ac.avatar,ac.P.s,ac.P.l,ac.P.py);
+    const k=1-Math.exp(-dt*8), now=performance.now();
+    remotes.forEach((r,id)=>{
+      if(now-r.t>3500){ grp.remove(r.g); remotes.delete(id); return; }       // they finished or left
+      r.s+=(r.d[0]-r.s)*k; r.l+=(r.d[1]-r.l)*k; r.py+=(r.d[2]-r.py)*k; deckPlace(r.g,r.s,r.l,r.py);
+    });
+  };
+  const remote=(id,info,d)=>{
+    let r=remotes.get(id);
+    if(!r){ const g=makeBridgeAvatar(info.name,info.color); grp.add(g); r={g,s:d[0],l:d[1],py:d[2],d,t:0}; remotes.set(id,r); }
+    r.d=d; r.t=performance.now();
+  };
+
+  const update=(dt,t)=>{
+    const f=crossWeather(dt,t,-62+26*Math.sin(t*.09),95+50*Math.cos(t*.07),!single);
+    for(const c of sideCyc) c.update(t);
+    // ---- the deck, ropes, posts ----
+    for(let i=0;i<N+3;i++){
+      const s=L0+(i+.5)*PW; shape(s,t,sh0); shape(s+.4,t,sh1); shape(s-.4,t,sh2);
+      PX[i]=sh0.x; PY[i]=sh0.y; PZ[i]=s; PYAW[i]=Math.atan2(sh1.x-sh2.x,.8); PROLL[i]=sh0.roll;
+    }
+    for(let i=0;i<N;i++){
+      const p=planks[i];
+      if(p.state==='missing'){ dummy.scale.set(0,0,0); dummy.position.set(0,-50,0); }
+      else {
+        let sx=1, ox=0, dy=0, rx=p.tilt, rz=0;
+        if(p.half){ sx=.5; ox=p.half*.8; }
+        if(p.broke){ p.fallT+=dt; dy=-12*p.fallT*p.fallT; rx+=p.fallT*2.5; rz=p.fallT*1.6*p.half||p.fallT*1.4; if(p.fallT>2.2) p.state='missing'; }
+        dummy.position.set(PX[i]+ox*Math.cos(PYAW[i]),PY[i]+dy,PZ[i]-ox*Math.sin(PYAW[i]));
+        dummy.rotation.set(rx,PYAW[i],PROLL[i]+rz); dummy.scale.set(sx,1,1);
+      }
+      dummy.updateMatrix(); planksMesh.setMatrixAt(i,dummy.matrix); mats[i].copy(dummy.matrix);
+    }
+    planksMesh.instanceMatrix.needsUpdate=true;
+    const pt=(k,sg,h,out)=>{ k=Math.min(N+2,k); const c=Math.cos(PYAW[k]), sn=Math.sin(PYAW[k]); out.set(PX[k]+sg*1.7*c, PY[k]+h+sg*1.7*Math.sin(PROLL[k]), PZ[k]-sg*1.7*sn); return out; };
+    const seg=(mesh,idx,a,b,w,hgt,hide)=>{
+      const d=Bv.copy(b).sub(a), len=d.length()||.001; dummy.position.copy(a).add(b).multiplyScalar(.5);
+      q.setFromUnitVectors(zAxis,d.multiplyScalar(1/len)); dummy.quaternion.copy(q); dummy.scale.set(w,hgt,hide?0:len);
+      dummy.updateMatrix(); mesh.setMatrixAt(idx,dummy.matrix);
+    };
+    for(let r=0;r<R;r++) for(let sd=0;sd<2;sd++){
+      const sg=sd?1:-1, k=r*2, a=pt(k,sg,1.05,A), b=pt(k+2,sg,1.05,Cv);
+      seg(ropes,sd*R+r,a,b,.07,.07,snapped[sd*R+r]);
+      const a2=pt(k,sg*.68,-.3,A), b2=pt(k+2,sg*.68,-.3,Cv);
+      seg(stringers,sd*R+r,a2,b2,.16,.2,false);
+    }
+    for(let c=0;c<PC;c++) for(let sd=0;sd<2;sd++){
+      const sg=sd?1:-1, k=Math.min(N-1,c*6), a=pt(k,sg,0,A), b=pt(k,sg,1.5,Cv);
+      seg(posts,sd*PC+c,a,b,.13,.13,false);
+    }
+    ropes.instanceMatrix.needsUpdate=stringers.instanceMatrix.needsUpdate=posts.instanceMatrix.needsUpdate=true;
+    splinters.forEach((sp,i)=>{
+      dummy.position.set(sp.x,.1+sp.s*.4,sp.z); dummy.rotation.set(sp.rx,0,sp.rz); dummy.scale.set(.06,sp.s,.08); dummy.updateMatrix();
+      tmpM.multiplyMatrices(mats[sp.nb],dummy.matrix); spl.setMatrixAt(i,tmpM);
+    });
+    spl.instanceMatrix.needsUpdate=true;
+    lanterns.forEach(l=>{ pt(l.k,l.side,1.7,A); l.sp.position.copy(A); const qs=3.2+Math.sin(t*9+l.k)*.35; l.sp.scale.set(qs,qs,1); });
+    // ---- the walkers ----
+    for(const ac of actors){
+      const P=ac.P, cam=ac.cam, ctl=ac.ctl, K=keys;
+      const fwd=ctl?(K[ctl.up]?1:0)-(K[ctl.down]?1:0):(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);
+      const lat=ctl?(K[ctl.right]?1:0)-(K[ctl.left]?1:0):(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);
+      const run=ctl?K[ctl.boost]:(K.ShiftLeft||K.ShiftRight), jump=ctl?K[ctl.act]:K.Space;
+      shape(P.s,t,sh0);
+      if(!P.done && performance.now()>P.respawnAt){
+        if(P.fallingT<=0){
+          P.s+=fwd*(run?6.4:4.2)*(fwd>0?1:.45)*dt;
+          P.l+=lat*2.4*dt + sh0.env*sh0.gust*.3*Math.sin(1.1*t+P.s*.1)*dt;
+          P.s=clamp(P.s,L0-20,L1+24);
+          const onDeck=P.s>L0&&P.s<L1; P.l=clamp(P.l,onDeck?-1.5:-6,onDeck?1.5:6);
+          if(jump && P.grounded && !P.jumpHeld){ P.vy=7.2; P.grounded=false; tone(220,.1,'triangle',.06); }
+          P.jumpHeld=!!jump;
+        }
+        P.vy-=20*dt; P.py+=P.vy*dt;
+        const sup=supportAt(P.s,P.l);
+        if(P.py<=0 && sup && P.vy<=0){
+          P.py=0; P.vy=0; P.grounded=true; P.fallingT=0;
+          const i=Math.floor((P.s-L0)/PW), p=planks[i];
+          if(p && p.weak && !p.creaked){ p.stepT+=dt; if(p.stepT>.25){ p.creaked=true; tone(110,.3,'square',.06); P.dip=.28; } }   // a rotten board groans and sags, but holds
+          if(P.s>L0 && (i%36<3)) P.cp=P.s-.5;                                   // checkpoint: you'll be hauled back here
+        } else if(P.py<=0 && !sup){ P.grounded=false; if(P.fallingT<=0){ P.fallingT=.001; tone(180,.4,'sawtooth',.08); } }
+        if(P.fallingT>0) P.fallingT+=dt;
+        if(P.py<-11){
+          P.falls++; tone(90,.7,'sawtooth',.12);
+          say(ac,'💦 You fell! The ropes haul you back to the last solid spot.',2.6);
+          if(single){ fade.style.transition='none'; fade.style.opacity=1; void fade.offsetWidth; fade.style.transition='opacity .9s'; fade.style.opacity=0; }
+          P.s=Math.max(L0-16,P.cp); P.l=0; P.py=0; P.vy=0; P.fallingT=0; P.grounded=true; P.respawnAt=performance.now()+350;
+        }
+      }
+      if(ac===actors[0]){ P.creak-=dt; if(P.creak<=0 && P.s>L0){ tone(52+Math.random()*40,.4,'sawtooth',.028); P.creak=.7+Math.random()*1.5; } }
+      if(P.s>=L1+12 && !P.done){
+        P.done=true; ac.done=true; ac.doneAt=performance.now(); ac.result={kind:'bridge',falls:P.falls,t};
+        if(single){ fade.style.transition='opacity .6s'; fade.style.opacity=1; setTimeout(()=>{ fade.style.opacity=0; crossFinish(ac.result); },650); }
+        else say(ac,'⚓ You made it across!',3);
+      }
+      // ---- camera: eye on the swaying deck ----
+      shape(P.s,t,sh0); shape(P.s+.4,t,sh1); shape(P.s-.4,t,sh2);
+      const yaw=Math.atan2(sh1.x-sh2.x,.8), cz=Math.cos(yaw), sz=Math.sin(yaw);
+      P.dip=(P.dip||0)*Math.exp(-dt*5);
+      const ex=sh0.x+P.l*cz, ez=P.s-P.l*sz, ey=sh0.y+.07+P.py+1.65-P.dip+(P.fallingT>0?0:Math.abs(Math.sin(t*9))*.025*Math.min(1,fwd*1));
+      const shake=.02+(sh0.gust-1)*.02+f*.05, ly=single?XS.lookYaw:0, lp=single?XS.lookPitch:0;
+      cam.position.set(ex+(Math.random()-.5)*shake,ey+(Math.random()-.5)*shake,ez+(Math.random()-.5)*shake);
+      cam.rotation.set(lp-.04+(P.fallingT>0?Math.min(.9,P.fallingT*.6):0),Math.PI+ly+yaw*.5,sh0.roll*.8+(P.fallingT>0?P.fallingT*.2:0)+Math.sin(t*1.3)*.012);
+      if(ac.light){ const fl=1+Math.sin(t*17+(ac.i||0))*.08+(Math.random()-.5)*.07; ac.light.position.set(cam.position.x,cam.position.y+.35,cam.position.z); ac.light.intensity=1.6*fl; }
+      // ---- HUD ----
+      const prog=clamp((P.s-(L0-16))/(L1+12-(L0-16)),0,1), txt=`${Math.max(0,Math.round(L1+12-P.s))} m to go`;
+      if(single){ hud.fill.style.width=(prog*100)+'%'; hud.info.textContent=txt; }
+      else if(ac.hud) ac.hud(prog,txt);
+    }
+    if(!single && !XS.finished && XS.allDone && actors.every(ac=>ac.done)){ XS.finished=true; XS.allDone(); }
+  };
+
+  return {update:(dt,t)=>{ update(dt,t); avatars(dt,t); }, remote, pack:()=>{ const P=actors[0].P; return [+P.s.toFixed(2),+P.l.toFixed(2),+P.py.toFixed(2)]; },
+    progress:()=>clamp((actors[0].P.s-L0)/(L1-L0),0,1), player:actors[0].P, planks, supportAt,
+    dispose(){ scene.remove(grp); disposeGroup(grp); torch.intensity=0; } };
+}
+
+/* ================= THE PARAGLIDE ================= */
+// Run off the volcanic cliff and fly through the storm to the frozen island. Thermals lift you; the cyclone's core drags you down.
+function glideBuild(seed,actors){
+  const rnd=mulberry32((seed^0x6117D3)>>>0), ZT=190, LAUNCH=26;
+  const grp=new THREE.Group(); scene.add(grp);
+  // launch cliff on the volcanic island with a lava glow, ramp and a mountain behind
+  const cliff=new THREE.Mesh(new THREE.BoxGeometry(46,LAUNCH+26,46),ROCKM); cliff.position.set(0,(LAUNCH-26)/2,-26); grp.add(cliff);
+  for(let i=0;i<10;i++){ const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),i%3?ROCKM:ROCKM2), s=9+rnd()*18; m.scale.set(s,s*(1+rnd()*2),s); m.position.set((rnd()-.5)*90,s*.7,-30-rnd()*50); m.rotation.set(rnd(),rnd()*6,0); grp.add(m); }
+  const vol=new THREE.Mesh(new THREE.ConeGeometry(70,120,9),ROCKM2); vol.position.set(0,50,-110); grp.add(vol);
+  const lavaTip=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xff5a1a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false})); lavaTip.scale.set(90,90,1); lavaTip.position.set(0,112,-108); grp.add(lavaTip);
+  for(let i=0;i<8;i++){ const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color:0xff6a20,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false})); gl.scale.set(10+rnd()*8,10+rnd()*8,1); gl.position.set((rnd()-.5)*40,rnd()*LAUNCH*.8,-3+rnd()*2); grp.add(gl); }
+  const ramp=new THREE.Mesh(new THREE.BoxGeometry(9,.4,10),X.deadWood); ramp.position.set(0,LAUNCH+.1,-1); grp.add(ramp);
+  grp.add(torchPost(-4,LAUNCH,-5,0xff7a2a),torchPost(4,LAUNCH,-5,0xff7a2a));
+  grp.add(buildStacks(rnd,15,185,14));
+  // the frozen island ahead: snowy dome, flat landing meadow, a glowing beacon
+  const ground=(x,z)=>{ const r=Math.hypot(x,z-(ZT+45)); if(r>=96) return -4; let h=15*(1-(r/96)*(r/96)); const dm=Math.hypot(x,z-ZT); if(dm<34) h+=(3.4-h)*(1-smoothstep(20,34,dm)); return Math.max(h,-3); };
+  const ig=new THREE.PlaneGeometry(230,230,70,70); ig.rotateX(-Math.PI/2);
+  { const pos=ig.attributes.position, col=new Float32Array(pos.count*3), c=new THREE.Color();
+    for(let i=0;i<pos.count;i++){ const x=pos.getX(i), z=pos.getZ(i)+ZT+45, h=ground(x,z); pos.setY(i,h); pos.setZ(i,z);
+      if(h<.6) c.set(0x7fa6bd); else if(h<4) c.set(0xe6eff7); else if(h<10) c.set(0xf4f8fc); else c.set(0xffffff); if(Math.hypot(x,z-ZT)<20) c.set(0xcfe6f5);
+      col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
+    ig.setAttribute('color',new THREE.BufferAttribute(col,3)); ig.computeVertexNormals(); }
+  const island=new THREE.Mesh(ig,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true})); grp.add(island);
+  for(let i=0;i<46;i++){ const a=rnd()*6.283, r=Math.sqrt(rnd())*80, x=Math.cos(a)*r, z=ZT+45+Math.sin(a)*r; if(Math.hypot(x,z-ZT)<26) continue;
+    const g=new THREE.Group(); const c1=new THREE.Mesh(G.cone,X.pineDark); c1.position.y=3.4; const c2=new THREE.Mesh(G.cone,X.snowPine); c2.position.y=4.8; c2.scale.setScalar(.8); g.add(c1,c2);
+    g.position.set(x,ground(x,z),z); g.scale.setScalar(1+rnd()*.8); grp.add(g); }
+  const ringMat=new THREE.MeshBasicMaterial({color:0x8fe0ff,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(16,20,40),ringMat); ring.rotation.x=-Math.PI/2; ring.position.set(0,3.8,ZT); grp.add(ring);
+  const beamMat=new THREE.MeshBasicMaterial({color:0x8fe0ff,transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,160,12,1,true),beamMat); beam.position.set(0,80,ZT); grp.add(beam);
+  // thermals: rising warm air you can circle in to climb
+  const thermals=[[-12,40],[14,72],[-14,104],[10,134],[0,160]].map(([x,z])=>({x,z,r:12}));
+  const thMat=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+  const thGeo=new THREE.CylinderGeometry(12,12,70,20,1,true), thRings=[];
+  thermals.forEach(th=>{ const col=new THREE.Mesh(thGeo,thMat); col.position.set(th.x,35,th.z); grp.add(col);
+    for(let k=0;k<4;k++){ const rg=new THREE.Mesh(new THREE.RingGeometry(9,12,28),new THREE.MeshBasicMaterial({color:0xffe0a0,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false})); rg.rotation.x=-Math.PI/2; grp.add(rg); thRings.push({rg,th,k}); } });
+  // the canopy and lines hang off the camera: you see the wing above you
+  const wg=new THREE.PlaneGeometry(10,3.2,16,4), wp=wg.attributes.position;
+  for(let i=0;i<wp.count;i++){ const x=wp.getX(i); wp.setZ(i,-(x/5)*(x/5)*1.9+wp.getY(i)*.12); }
+  wg.computeVertexNormals();
+  const cc=document.createElement('canvas'); cc.width=256; cc.height=64; { const g=cc.getContext('2d'); const cols=['#ff5d5d','#ffd23a','#4da3ff','#5be37d']; for(let i=0;i<8;i++){ g.fillStyle=cols[(i+STAGE)%4]; g.fillRect(i*32,0,32,64); g.fillStyle='rgba(0,0,0,.25)'; g.fillRect(i*32+30,0,2,64); } g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(0,0,256,5); }
+  const wing=new THREE.Mesh(wg,new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(cc),side:THREE.DoubleSide,emissive:0x222222}));
+  wing.rotation.x=-Math.PI/2+.28; wing.position.set(0,5.6,-8.5);
+  const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([ -.35,-.3,-.5, -4.4,5.4,-8.7,  .35,-.3,-.5, 4.4,5.4,-8.7,  -.35,-.3,-.5, -1.8,5.5,-7.8,  .35,-.3,-.5, 1.8,5.5,-7.8 ].reduce((a,v,i,arr)=>{ if(i%3===0) a.push(new THREE.Vector3(arr[i],arr[i+1],arr[i+2])); return a; },[])),new THREE.LineBasicMaterial({color:0xd8d8d8,transparent:true,opacity:.55}));
+  const legs=new THREE.Group(); for(const sx of [-.22,.22]){ const l=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.8,6),new THREE.MeshLambertMaterial({color:0x2a2a30})); l.position.set(sx,-1.25,-.85); l.rotation.x=.5; legs.add(l); }
+  const mkRig=()=>{ const g=new THREE.Group(); g.add(wing.clone(),lines.clone(),legs.clone()); return g; };
+  const single=actors.length===1 && !!actors[0].single;
+  const say=(ac,msg,sec)=>{ if(ac.say) ac.say(msg,sec); else xCap(msg,sec); };
+  actors.forEach((ac,i)=>{    // one flyer per player, lined up on the launch ramp
+    ac.i=i; ac.G={x:(i-(actors.length-1)/2)*3,y:LAUNCH,z:-9,h:0,v:0,phi:0,vy:0,phase:'ready',runT:0,thermalMsg:0,landed:false,maxAlt:LAUNCH};
+    ac.rig=mkRig(); ac.cam.add(ac.rig);
+  });
+  const hud={title:$('xtitle'),fill:$('xfill'),info:$('xinfo'),tips:$('xtips')};
+  if(single){
+    hud.title.textContent='🪂 PARAGLIDE · Island 2 → Island 3'; hud.tips.innerHTML='<b>W</b> run / dive (faster) &nbsp; <b>S</b> flare (slower) &nbsp; <b>A/D</b> bank &amp; turn &nbsp; drag mouse to look<br>Circle in the golden <b>thermals</b> to climb. The cyclone\'s core pulls you down. Land on the glowing ring!';
+  }
+  actors.forEach(ac=>say(ac,'🪂 Run off the cliff to take off!',4));
+  const fade=$('rfade');
+  // other flyers
+  const mkGlideAvatar=(name,hex)=>{
+    const g=new THREE.Group(), col=new THREE.Color(hex);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.3,.35,1.0,8),new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.35})); body.position.y=-.4; g.add(body);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),new THREE.MeshLambertMaterial({color:0xffe0bd,emissive:0x442a18})); head.position.y=.35; g.add(head);
+    const wg2=new THREE.Mesh(wg,wing.material); wg2.rotation.x=-Math.PI/2+.28; wg2.position.set(0,5.4,.6); g.add(wg2);
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.3,.6,0),new THREE.Vector3(-4.4,5.3,.6),new THREE.Vector3(.3,.6,0),new THREE.Vector3(4.4,5.3,.6),new THREE.Vector3(-.3,.6,0),new THREE.Vector3(-1.8,5.4,0),new THREE.Vector3(.3,.6,0),new THREE.Vector3(1.8,5.4,0)]),new THREE.LineBasicMaterial({color:0xd8d8d8,transparent:true,opacity:.55})));
+    const lab=labelSprite(name,hex); lab.position.y=8.6; lab.scale.set(6,1.5,1); g.add(lab);
+    g.rotation.order='YXZ'; return g;
+  };
+  const gRemotes=new Map();
+  actors.forEach(ac=>{ if(!single){ ac.avatar=mkGlideAvatar(ac.name||('Player '+((ac.i||0)+1)),ac.color||'#ffffff'); grp.add(ac.avatar); } });
+  const gAvatars=(dt)=>{
+    for(const ac of actors) if(ac.avatar){ ac.avatar.position.set(ac.G.x,ac.G.y,ac.G.z); ac.avatar.rotation.set(0,ac.G.h,-ac.G.phi*.8); }
+    const k=1-Math.exp(-dt*8), now=performance.now();
+    gRemotes.forEach((r,id)=>{
+      if(now-r.t>3500){ grp.remove(r.g); gRemotes.delete(id); return; }
+      for(let i=0;i<5;i++) r.v[i]+=(r.d[i]-r.v[i])*k;
+      r.g.position.set(r.v[0],r.v[1],r.v[2]); r.g.rotation.set(0,r.v[3],-r.v[4]*.8);
+    });
+  };
+  const gRemote=(id,info,d)=>{
+    let r=gRemotes.get(id);
+    if(!r){ const g=mkGlideAvatar(info.name,info.color); grp.add(g); r={g,v:d.slice(0,5),d,t:0}; gRemotes.set(id,r); }
+    r.d=d; r.t=performance.now();
+  };
+  const update=(dt,t)=>{
+    const cx=55+10*Math.sin(t*.1), cz=95;
+    const f=crossWeather(dt,t,cx,cz,!single);
+    for(const ac of actors){
+      const G_=ac.G, ctl=ac.ctl, K=keys, cam=ac.cam;
+      const up=ctl?K[ctl.up]:(K.KeyW||K.ArrowUp), dn=ctl?K[ctl.down]:(K.KeyS||K.ArrowDown), lf=ctl?K[ctl.left]:(K.KeyA||K.ArrowLeft), rt=ctl?K[ctl.right]:(K.KeyD||K.ArrowRight);
+      let shake=.01, lift=0, windx=Math.sin(t*.3)*2.2, windz=-2.0, hint='';
+      if(G_.phase==='ready'){
+        if(up){ G_.runT+=dt; G_.z+=5.5*dt; G_.y=LAUNCH+Math.abs(Math.sin(G_.runT*12))*.05; if(G_.z>=1.5){ G_.phase='flight'; G_.v=11; G_.h=0; tone(500,.3,'triangle',.08); say(ac,'🌬 Airborne! Find the golden thermals.',2.8); } }
+      } else if(!G_.landed){
+        // ---- flight ----
+        const target=up?19:dn?9:13; G_.v+=(target-G_.v)*Math.min(1,dt*1.4);
+        const bank=((lf?1:0)-(rt?1:0))*.55; G_.phi+=(bank-G_.phi)*Math.min(1,dt*2.2);
+        G_.h+=(9.8/Math.max(8,G_.v))*Math.tan(G_.phi)*dt;
+        let sink=1.3+.03*(G_.v-11)*(G_.v-11);
+        for(const th of thermals){ const d=Math.hypot(G_.x-th.x,G_.z-th.z); if(d<th.r && G_.y<110){ const l=3.6*Math.pow(1-d/th.r,.6); lift+=l; if(l>1.2) hint='🔥 Thermal! Keep circling to climb'; } }
+        const dc=Math.hypot(G_.x-cx,G_.z-cz);
+        if(dc<26){ sink+=4.5*(1-dc/26); shake+=.25*(1-dc/26); hint='⚠ The cyclone is dragging you down!'; }
+        else if(dc<46){ lift+=1.0*(1-(dc-26)/20); }
+        if(dc<56){ const sw=8*(1-dc/56), ang=Math.atan2(G_.z-cz,G_.x-cx)+Math.PI/2; windx+=Math.cos(ang)*sw; windz+=Math.sin(ang)*sw; shake+=.05*(1-dc/56); }
+        const fx=Math.sin(G_.h), fz=Math.cos(G_.h);
+        G_.x+=(fx*G_.v+windx)*dt; G_.z+=(fz*G_.v+windz)*dt; G_.vy=lift-sink; G_.y+=G_.vy*dt; G_.maxAlt=Math.max(G_.maxAlt,G_.y);
+        // ---- landing ----
+        const gh=ground(G_.x,G_.z);
+        if(G_.y<=gh+.2 || G_.z>ZT+120 || G_.x>150 || G_.x<-150){
+          G_.landed=true;
+          const onIsland=G_.z>ZT-60&&gh>=0, dm=Math.hypot(G_.x,G_.z-ZT), perfect=onIsland&&dm<22;
+          say(ac,perfect?'✨ Perfect landing on the frozen meadow!':onIsland?'❄ Rough landing, but you made it ashore!':'💦 Splash! The storm washes you onto the shore.',2.4);
+          tone(perfect?660:200,.5,perfect?'triangle':'sawtooth',.1);
+          const res={kind:'glide',perfect,onIsland,t};
+          if(single) setTimeout(()=>{ if(ac.done) return; ac.done=true; fade.style.transition='opacity .6s'; fade.style.opacity=1; setTimeout(()=>{ fade.style.opacity=0; crossFinish(res); },650); },1500);
+          else setTimeout(()=>{ ac.done=true; ac.doneAt=performance.now(); ac.result=res; },1500);
+        }
+      }
+      // ---- camera: first person under the canopy ----
+      const bank=G_.phi, pitch=G_.phase==='flight'?(up?-.18:dn?.12:0)-Math.atan2(Math.max(0,-G_.vy),Math.max(8,G_.v))*.35:0;
+      const sh=shake+f*.03, ly=single?XS.lookYaw:0, lp=single?XS.lookPitch:0;
+      cam.position.set(G_.x+(Math.random()-.5)*sh,G_.y+1.7+(Math.random()-.5)*sh,G_.z+(Math.random()-.5)*sh);
+      cam.rotation.set(pitch+lp+(Math.random()-.5)*sh*.05,G_.h+Math.PI+ly,-bank*.8+(Math.random()-.5)*sh*.06);
+      ac.rig.visible=true;
+      if(ac.light){ const fl=1+Math.sin(t*17+ac.i)*.08+(Math.random()-.5)*.07; ac.light.position.set(cam.position.x,cam.position.y+.35,cam.position.z); ac.light.intensity=1.6*fl; }
+      // ---- HUD ----
+      const dist=Math.max(0,Math.round(Math.hypot(G_.x,G_.z-ZT))), frac=clamp((G_.z+10)/(ZT+10),0,1);
+      const txt=G_.phase==='ready'?'Hold forward to run to the edge':`ALT ${Math.round(G_.y)} m  ·  SPEED ${Math.round(G_.v)}  ·  ${dist} m to the ring`;
+      if(single){ hud.fill.style.width=frac*100+'%'; hud.info.textContent=txt; } else if(ac.hud) ac.hud(frac,txt);
+      if(hint && t-G_.thermalMsg>5){ G_.thermalMsg=t; say(ac,hint,2.2); }
+    }
+    // ---- shared scenery animation ----
+    ringMat.opacity=.5+.25*Math.sin(t*3); beamMat.opacity=.22+.08*Math.sin(t*2);
+    thRings.forEach(o=>{ const u=((t*.25+o.k/4)%1); o.rg.position.set(o.th.x,2+u*60,o.th.z); o.rg.material.opacity=.35*(1-u); o.rg.scale.setScalar(.8+.3*Math.sin(t+o.k)); });
+    if(!single && !XS.finished && XS.allDone && actors.every(ac=>ac.done)){ XS.finished=true; XS.allDone(); }
+  };
+  return {update:(dt,t)=>{ update(dt,t); gAvatars(dt); }, remote:gRemote, pack:()=>{ const G_=actors[0].G; return [+G_.x.toFixed(1),+G_.y.toFixed(1),+G_.z.toFixed(1),+G_.h.toFixed(3),+G_.phi.toFixed(3)]; },
+    state:actors[0].G, ground, thermals,
+    dispose(){ actors.forEach(ac=>{ ac.cam.remove(ac.rig); disposeGroup(ac.rig); }); scene.remove(grp); disposeGroup(grp); torch.intensity=0; } };
+
+}
+
+
+// look around with the mouse (drag) while crossing
+addEventListener('mousedown',()=>{ if(state==='cross') XS.drag=true; });
+addEventListener('mouseup',()=>{ XS.drag=false; });
+addEventListener('mousemove',e=>{ if(state==='cross' && XS.drag){ XS.lookYaw=clamp(XS.lookYaw-e.movementX*.004,-1.4,1.4); XS.lookPitch=clamp(XS.lookPitch-e.movementY*.004,-.9,.7); } });
 
 /* ================= LOCAL TEAM RACE: every team on one screen ================= */
 // Everyone sails at once (one shared camera, each team has its own keys), then the screen splits
@@ -1652,7 +2501,7 @@ const chestDist = c => {
 function startLocalMulti(){
   leaveOnline();
   game.mode='multi'; game.multi=true; game.results=[]; game.seed=newSeed();
-  setupRound();                                   // island, chests, pickups (same for every team)
+  MP.stage=1; MP.phase='hunt'; mpLoadStage(1);    // island 1: terrain, chests, pickups (same for every team)
   hideScreen(); initAudio();
   const defs=game.teams.map((n,i)=>({team:i,label:n}));
   startRace(defs,game.seed,{local:true,multi:true,myTeam:0,done:mpBegin});
@@ -1663,7 +2512,8 @@ function mpBegin(spots){
   enterWeather('hunt'); torch.intensity=0;
   const n=game.teams.length;
   MP.on=true; MP.over=false; MP.endT=0; MP.players=[]; MP.layoutKey='';
-  game.timeTotal=game.timeLeft=DIFF[game.diff].time;
+  game.timeTotal=game.timeLeft=stageCfg(game.diff,game.chests).time;
+  MP.stage=1; MP.phase='hunt';
   for(let i=0;i<n;i++){
     const sp=spots[i]||{x:0,z:30,place:n}, bonus=BONUS[(sp.place||n)-1]||0;
     const p={team:i,name:game.teams[i],ctl:KEYSETS[i],x:sp.x,z:sp.z,yaw:Math.atan2(sp.x,sp.z),y:height(sp.x,sp.z)+1.7,
@@ -1711,7 +2561,8 @@ function mpTick(p,dt){
   if(f){
     const sp=(K[c.boost]?10:6)*dt*(p.boostT>0?1.5:1)*(inSand(p.x,p.z)?.4:1)*(f>0?1:.6);
     let nx=p.x-Math.sin(p.yaw)*sp*f, nz=p.z-Math.cos(p.yaw)*sp*f;
-    const ok=(x,z)=>height(x,z)>LAND_MIN-.1;
+    const inW=height(p.x,p.z)<LAND_MIN-.1;
+    const ok=(x,z)=>height(x,z)>LAND_MIN-.1 || (inW && height(x,z)>=height(p.x,p.z));
     if(!ok(nx,p.z)) nx=p.x;
     if(!ok(nx,nz)) nz=p.z;
     for(const k of colliders){
@@ -1720,6 +2571,7 @@ function mpTick(p,dt){
     }
     p.x=nx; p.z=nz;
   }
+  if(height(p.x,p.z)<.1){ p.stuckT=(p.stuckT||0)+dt; if(p.stuckT>.6){ const sp=safeSpot(p.x,p.z); p.x=sp.x; p.z=sp.z; p.stuckT=0; p.toast='\uD83C\uDF0A Washed ashore!'; p.toastT=2; } } else p.stuckT=0;
   p.y+=(height(p.x,p.z)+1.7-p.y)*Math.min(1,dt*12);
   for(const pk of pickups){
     if(pk.got) continue;
@@ -1736,12 +2588,12 @@ function mpTick(p,dt){
   p.avatar.tx=p.x; p.avatar.tz=p.z; p.avatar.tyaw=p.yaw;
 }
 function mpOpen(p){
-  if(MP.over || MP.endT>0) return;
+  if(MP.over || MP.endT>0 || MP.phase!=='hunt') return;
   const n=mpNearest(p); if(!n || n.d>3.2) return;
   const c=n.c; c.found=true; p.found++;
   const pts=100+Math.round(50*clamp(game.timeLeft/game.timeTotal,0,1)); p.score+=pts;
-  burst(c.group.position); c.light.intensity=3; fanfare();
-  p.toast='+'+pts+'  ('+p.found+')'; p.toastT=2;
+  chestTaken(c,TEAM_COLORS[p.team],p.name.slice(0,14)+'  +'+pts); fanfare();
+  p.toast=CHT[c.type].emoji+' +'+pts+'  ('+p.found+')'; p.toastT=2;
   for(const o of MP.players) if(o!==p){ o.toast=p.name+' took a chest!'; o.toastT=1.6; }
   if(chests.every(x=>x.found)) MP.endT=1.4;
 }
@@ -1749,17 +2601,98 @@ function mpUpdate(dt){
   if(MP.over) return;
   game.timeLeft=Math.max(0,game.timeLeft-dt);
   for(const p of MP.players) mpTick(p,dt);
-  if(MP.endT>0){ MP.endT-=dt; if(MP.endT<=0){ mpEnd('all'); return; } }
-  if(game.timeLeft<=0){ mpEnd('time'); return; }
+  if(MP.endT>0){ MP.endT-=dt; if(MP.endT<=0){ mpStageEnd('all'); return; } }
+  if(game.timeLeft<=0){ mpStageEnd('time'); return; }
   mpHud();
 }
-function mpHud(){
+// ---- island progression: hunt -> cross (bridge / paraglide, all teams at once) -> hunt ... -> results ----
+function mpLoadStage(k){
+  setStage(k);
+  const rnd=buildWorld(game.seed+k*7919);
+  placeChestsClean(rnd,perStage(game.chests,k));
+  placePickups(rnd);
+  game.timeTotal=game.timeLeft=stageCfg(game.diff,game.chests).time;
+}
+function mpStageEnd(reason){
+  if(MP.stage>=3){ mpEnd(reason); return; }
+  mpBeginCrossing(MP.stage);
+}
+function mpBeginCrossing(k){
+  MP.phase='cross'; MP.endT=0; MP.crossK=k; MP.crossT0=Date.now();
+  stageCard(k===1?'\uD83C\uDF09 THE OLD BRIDGE':'\uD83E\uDE82 THE PARAGLIDE',
+            k===1?'Every team crosses at once \u2014 don\'t fall!':'Everyone leaps off the cliff together!',3.4);
+  $('mpmap').style.display='none';
+  MP.players.forEach(p=>{ p.cam.fov=(k===1?72:76); p.toast=''; p.toastT=0; p.crossFrac=0; p.crossText=''; });
+  startCrossingMulti(k===1?'bridge':'glide',game.seed+k*31);
+}
+function startCrossingMulti(kind,seed){
+  if(XS.on) endCrossing();
+  if(!kit) kit=buildKit();
+  XS.on=true; XS.kind=kind; XS.t=0; XS.cb=null; XS.lookYaw=0; XS.lookPitch=0; XS.drag=false; XS.multi=true; XS.finished=false;
+  clearChests(); pickups.forEach(p=>scene.remove(p.m)); pickups.length=0;
+  terrain.visible=false; worldGroup.visible=false;
+  net.avatars.forEach(a=>{ a.g.visible=false; });
+  enterWeather('cross'); torchModel.visible=false;
+  const actors=MP.players.map((p,i)=>({i,ctl:p.ctl,cam:p.cam,single:false,done:false,result:null,doneAt:0,light:p.light,name:p.name,color:TEAM_COLORS[p.team],
+    say:(m,sec)=>{ p.toast=m; p.toastT=sec||2.2; }, hud:(f,txt)=>{ p.crossFrac=f; p.crossText=txt; }}));
+  XS.allDone=()=>mpArrive(false);
+  XS.actors=actors;
+  XS.obj = kind==='bridge' ? bridgeBuild(seed,actors) : glideBuild(seed,actors);
+  state='mpcross';
+}
+function mpCrossUpdate(dt){
+  if(!XS.on || !XS.obj) return;
+  if(XS.paused){ MP.crossT0+=dt*1000; return; }         // everyone is paused: the storm timer waits too
+  XS.t+=dt; XS.obj.update(dt,XS.t);
+  if(!XS.on) return;                                          // everyone finished: the update already moved us on
+  const left=CROSS_MAX[MP.crossK]-(Date.now()-MP.crossT0)/1000;
+  if(left<=0 && !XS.finished){                                // the storm carries stragglers across
+    XS.finished=true; XS.actors.forEach(a=>{ if(!a.done){ a.done=true; a.doneAt=1e15; a.result={forced:true}; } });
+    mpArrive(true); return;
+  }
+  mpHud(dt);
+}
+const ORD=['1st','2nd','3rd','4th'];
+function mpArrive(forced){
+  const k=MP.crossK+1, actors=XS.actors||[], order=[...actors].sort((a,b)=>a.doneAt-b.doneAt);
+  endCrossing();
+  MP.stage=k; MP.phase='hunt'; MP.endT=0;
+  mpLoadStage(k);
+  const n=MP.players.length;
+  order.forEach((a,rank)=>{
+    const p=MP.players[a.i], bonus=(a.result&&a.result.forced)?0:(BONUS[rank]||0);
+    p.score+=bonus; p.toast=bonus?'\u2693 '+ORD[rank]+' across! +'+bonus:(a.result&&a.result.forced?'\uD83C\uDF0A The storm carried you across!':''); p.toastT=3;
+  });
+  MP.players.forEach((p,i)=>{
+    p.x=ARRIVE[k].x+(i-(n-1)/2)*2.8; p.z=ARRIVE[k].z; p.yaw=Math.atan2(p.x,p.z); p.y=height(p.x,p.z)+1.7;
+    p.cam.fov=70; p.cam.updateProjectionMatrix(); p.near=null; p.boostT=0; p.hintT=0;
+    p.cam.position.set(p.x,p.y,p.z); p.cam.rotation.set(-.04,p.yaw,0);
+    const a=p.avatar; a.init=true; a.tx=p.x; a.tz=p.z; a.tyaw=p.yaw; a.g.position.set(p.x,height(p.x,p.z),p.z);
+  });
+  enterWeather('hunt'); torch.intensity=0;
+  $('mpmap').style.display='';
+  state='mphunt';
+  stageCard(STAGES[k].emoji+' ISLAND '+k+' \u00b7 '+STAGES[k].name.toUpperCase(),'Find the treasure!',3.4);
+}
+function mpHud(dt){
   const W=innerWidth, H=innerHeight, key=W+'x'+H+':'+MP.players.length;
   if(key!==MP.layoutKey){
     MP.layoutKey=key;
     mpRects(MP.players.length,W,H).forEach((r,i)=>{ const e=$('mpv'+i); if(!e) return; e.style.left=r.x+'px'; e.style.top=r.y+'px'; e.style.width=r.w+'px'; e.style.height=r.h+'px'; });
   }
-  $('mptime').textContent=fmt(game.timeLeft); $('mptime').classList.toggle('low',game.timeLeft<=20);
+  if(MP.phase==='cross'){        // on the bridge / in the air: show progress instead of the treasure detector
+    const left=Math.max(0,CROSS_MAX[MP.crossK]-(Date.now()-MP.crossT0)/1000);
+    $('mptime').textContent='\u23F3 '+fmt(left); $('mptime').classList.toggle('low',left<=15);
+    MP.players.forEach((p,i)=>{
+      $('mps'+i).textContent=Math.round(p.score); $('mpf'+i).textContent=p.found;
+      $('mph'+i).style.width=((p.crossFrac||0)*100)+'%'; $('mpl'+i).textContent=p.crossText||'';
+      p.toastT=Math.max(0,p.toastT-(dt||0));
+      const t=$('mpt'+i); t.textContent=p.toast; t.style.opacity=p.toastT>0?1:0;
+      $('mpa'+i).style.display='none';
+    });
+    return;
+  }
+  $('mptime').textContent=fmt(game.timeTotal-game.timeLeft); $('mptime').classList.remove('low');
   MP.players.forEach((p,i)=>{
     $('mps'+i).textContent=Math.round(p.score); $('mpf'+i).textContent=p.found;
     const n=p.near; let heat=0; if(n){ heat=clamp(1-n.d/45,0,1); heat=heat*heat*.6+heat*.4; }
@@ -1794,7 +2727,9 @@ function mpRender(){
     renderer.setViewport(r.x,yb,r.w,r.h); renderer.setScissor(r.x,yb,r.w,r.h);
     cam.aspect=r.w/r.h; cam.updateProjectionMatrix();
     kit.sky.position.copy(cam.position); stormRain(0,cam);
-    MP.players.forEach((q,j)=>{ q.avatar.g.visible=(j!==i); q.torchModel.visible=(j===i); });
+    const cr=MP.phase==='cross';
+    MP.players.forEach((q,j)=>{ q.avatar.g.visible=(j!==i)&&!cr; q.torchModel.visible=(j===i)&&!(cr&&XS.kind==='glide'); });
+    if(cr && XS.actors) XS.actors.forEach(q=>{ if(q.avatar) q.avatar.visible=(q.i!==i); });
     if(i>0){ const fl=1+Math.sin(performance.now()/1000*17+i)*.08+(Math.random()-.5)*.07, u=p.torchModel.userData; u.flame.scale.setScalar(.32*fl); u.core.scale.setScalar(.13*fl); }
     renderer.render(scene,cam);
   });
@@ -1805,7 +2740,7 @@ function mpEnd(reason){
   if(MP.over) return;
   MP.over=true;
   const used=game.timeTotal-game.timeLeft;
-  game.results=MP.players.map(p=>({name:p.name,score:Math.round(p.score),found:p.found,total:chests.length,time:used,idx:p.team}));
+  game.results=MP.players.map(p=>({name:p.name,score:Math.round(p.score),found:p.found,total:game.chests,time:used,idx:p.team}));
   mpCleanup();
   state='results';
   finalResults();
@@ -1813,7 +2748,7 @@ function mpEnd(reason){
 }
 function mpCleanup(){
   if(!MP.on) return;
-  MP.on=false;
+  MP.on=false; endCrossing();
   const box=$('mp'); box.style.display='none'; box.innerHTML=''; MP.mm=null;
   MP.players.forEach((p,i)=>{
     scene.remove(p.light); if(p.cam!==camera) scene.remove(p.cam);
@@ -1828,9 +2763,14 @@ const clock = new THREE.Clock();
 const tmp = new THREE.Vector3();
 function frame(){
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(),.05), t = clock.elapsedTime;
+  if(QUAL.lost){ clock.getDelta(); return; }
+  const rawDt = clock.getDelta();
+  { QUAL.acc+=rawDt; QUAL.n++; if(QUAL.n>=120){ if(QUAL.acc/QUAL.n>.05 && !document.hidden) lowerQuality(); QUAL.acc=0; QUAL.n=0; } }
+  const dt = Math.min(rawDt,.05), t = clock.elapsedTime;
   if(state==='play') update(dt);
   else if(state==='mphunt') mpUpdate(dt);
+  else if(state==='cross') crossUpdate(dt);
+  else if(state==='mpcross') mpCrossUpdate(dt);
   else if(state==='paused' && game.mode==='online' && net.playing){ game.timeLeft=Math.max(0,(net.endAt-Date.now())/1000); updateHUD(); }
   net.avatars.forEach(a=>{
     if(!a.init) return;
@@ -1843,6 +2783,8 @@ function frame(){
 
   if(state==='race' && race){
     updateRace(dt);          // owns the camera while the storm race plays
+  } else if(state==='cross' || state==='mpcross'){
+    /* the crossing scene owns the camera(s) */
   } else if(state==='mphunt'){
     /* every player's camera is placed in mpUpdate */
   } else if(state==='play'||state==='paused'){
@@ -1861,20 +2803,36 @@ function frame(){
     const d = chestDist(c);
     if(c.found){
       c.open = Math.min(1,c.open+dt*2.5); c.lid.rotation.x = -c.open*1.9;
-      c.spr.material.opacity = 0.9; c.light.intensity = Math.max(0,c.light.intensity-dt*1.2);
+      c.gone = (c.gone||0)+dt;
+      if(c.group.visible){
+        const k = clamp((c.gone-1.0)/.8,0,1);              // lid pops open, loot shows, then the chest dissolves
+        c.group.scale.setScalar(1.2*(1-k*k)); c.group.position.y = c.baseY+k*1.4;
+        c.spr.material.opacity = (1-k)*.9; c.spr.scale.setScalar(3+c.open*2.2);
+        c.beamMat.opacity = (1-k)*.45*Math.min(1,c.gone*3); c.ringMat.opacity=(1-k)*.5; c.orbMat.opacity=0;
+        if(k>=1){ c.group.visible=false; scene.remove(c.group); }   // gone from the island: it now belongs to whoever took it
+      }
     } else {
       const near = clamp(1-(d-3)/9,0,1);          // sparkle only within ~12m
       c.spr.material.opacity = near*(.55+.35*Math.sin(t*5+c.x));
+      c.ringMat.opacity = near*.4*(.7+.3*Math.sin(t*3+c.x));
+      c.orbMat.opacity = near*.9;
+      if(near>.02) c.orbs.forEach((o,i)=>{ const a=t*1.6+i*1.2566; o.position.set(Math.cos(a)*.95,.5+.4*Math.sin(t*2+i)+i*.07,Math.sin(a)*.95); });
       c.spr.position.y = 1+Math.sin(t*2+c.z)*.15;
     }
+  }
+  chestFlash.intensity=Math.max(0,chestFlash.intensity-dt*1.2);
+  for(let i=floats.length-1;i>=0;i--){
+    const f=floats[i]; f.life-=dt; f.sp.position.y+=dt*1.5; f.sp.material.opacity=clamp(f.life/.9,0,1);
+    if(f.life<=0){ scene.remove(f.sp); f.sp.material.map.dispose(); f.sp.material.dispose(); floats.splice(i,1); }
   }
   for(let i=parts.length-1;i>=0;i--){
     const p=parts[i]; p.life-=dt; p.v.y-=14*dt; p.m.position.addScaledVector(p.v,dt); p.m.rotation.x+=dt*8; p.m.rotation.y+=dt*6;
     if(p.life<=0){ scene.remove(p.m); parts.splice(i,1); }
   }
   if(WX.on && state!=='race') huntWeather(dt);
-  if(MP.on && state==='mphunt') mpRender(); else renderer.render(scene,camera);
+  if(MP.on && (state==='mphunt'||state==='mpcross')) mpRender(); else renderer.render(scene,camera);
 }
+window.addEventListener('error',e=>{ try{ console.error(e.message); }catch(_){} });
 
 /* ================= ONLINE MULTIPLAYER ================= */
 const net = {ws:null,id:null,code:null,hostId:null,teams:2,diff:'normal',players:[],playing:false,endAt:0,
@@ -1891,7 +2849,8 @@ function wsUrl(custom){
   return 'ws://localhost:3000';
 }
 function leaveOnline(){
-  mpCleanup(); abortRace(); leaveWeather();
+  mpCleanup(); abortRace(); endCrossing(); leaveWeather();
+  if(STAGE!==1){ setStage(1); buildWorld(7); }
   net.cpu = false; net.names = null; net.landed = null;
   const ws = net.ws; net.ws = null;
   if(ws){ try{ ws.close(); }catch(e){} }
@@ -1953,9 +2912,9 @@ function showLobby(){
   const cfg = host ? `
     <label class="lbl">Teams (1 = everyone co-op)</label>
     <div class="row">${[1,2,3,4].map(n=>`<button class="alt cfgT ${n===net.teams?'sel':''}" data-n="${n}">${n}</button>`).join('')}</div>
-    <label class="lbl">Difficulty</label>
-    <div class="row">${Object.keys(DIFF).map(k=>`<button class="alt cfgD ${k===net.diff?'sel':''}" data-d="${k}">${DIFF[k].label}<br><small>${DIFF[k].chests} chests &middot; ${fmt(DIFF[k].time)}</small></button>`).join('')}</div>`
-    : `<p class="sub">${net.teams} team${net.teams>1?'s':''} &middot; ${DIFF[net.diff].label} (${DIFF[net.diff].chests} chests, ${fmt(DIFF[net.diff].time)}) &mdash; set by host</p>`;
+    <label class="lbl">Total treasures (shared over the 3 islands)</label>
+    <div class="row">${CHEST_OPTS.map(n=>`<button class="alt cfgC ${n===net.chests?'sel':''}" data-c="${n}">${n}</button>`).join('')}</div>`
+    : `<p class="sub">${net.teams} team${net.teams>1?'s':''} &middot; ${net.chests} treasures in total (${perStage(net.chests,1)} + ${perStage(net.chests,2)} + ${perStage(net.chests,3)} over the islands) &mdash; set by host</p>`;
   showScreen(`
     <h2>Room Lobby</h2>
     <div class="code">${esc(net.code)}</div>
@@ -1971,8 +2930,9 @@ function showLobby(){
     if(b.dataset.act==='cap') send({t:'captain',id:net.id});                      // take the helm (the old captain becomes crew)
     else { const o=net.players.find(x=>x.team===myTeam()&&x.id!==net.id); if(o) send({t:'captain',id:o.id}); }   // step down: a teammate takes it
   });
-  document.querySelectorAll('.cfgT').forEach(b=>b.onclick=()=>send({t:'config',teams:+b.dataset.n,diff:net.diff}));
-  document.querySelectorAll('.cfgD').forEach(b=>b.onclick=()=>send({t:'config',teams:net.teams,diff:b.dataset.d}));
+  document.querySelectorAll('.cfgT').forEach(b=>b.onclick=()=>send({t:'config',teams:+b.dataset.n,diff:net.diff,chests:net.chests}));
+  document.querySelectorAll('.cfgD').forEach(b=>b.onclick=()=>send({t:'config',teams:net.teams,diff:b.dataset.d,chests:net.chests}));
+  document.querySelectorAll('.cfgC').forEach(b=>b.onclick=()=>send({t:'config',teams:net.teams,diff:net.diff,chests:+b.dataset.c}));
   if(invite){
     $('invlink').onclick = () => $('invlink').select();
     $('copyinv').onclick = async () => {
@@ -2014,6 +2974,33 @@ function renderBoard(){
   $('board').innerHTML = net.scores.map(s=>`<div style="color:${TEAM_COLORS[s.team]}"><span>${teamName(s.team)}${s.team===myTeam()?' &#9733;':''} &middot; ${s.found}</span><span>${s.score}</span></div>`).join('');
 }
 
+// load island k into the world (terrain, props, chests, pickups) for the campaign
+function loadStageWorld(k){
+  setStage(k);
+  const rnd=buildWorld(game.seed+k*7919);
+  placeChestsClean(rnd,perStage(net.perChests||game.chests,k));
+  placePickups(rnd);
+  journalOn=false; renderJournal();
+  game.boostT=0; game.combo=0; game.lastFind=-999; game.found=0; net.claimed=0; net.total=chests.length;
+  player.jy=0; player.vy=0;
+}
+function setHudStage(){
+  $('who').textContent='ISLAND '+net.stage+'/3 \u00b7 '+STAGES[net.stage].name;
+}
+function stageCard(title,sub,sec){
+  const e=$('stagecap'); e.innerHTML='<div class="t">'+title+'</div><div class="s">'+sub+'</div>'; e.className='hud on';
+  clearTimeout(stageCard.t); stageCard.t=setTimeout(()=>{ e.className='hud'; },(sec||3.5)*1000);
+}
+// the hunt on this island is over: everyone crosses to the next one (bridge 1->2, paraglide 2->3)
+function beginCrossing(k,crossMax){
+  if(document.pointerLockElement) document.exitPointerLock();
+  net.at='cross'; net.crossK=k; net.crossDeadline=Date.now()+crossMax*1000;
+  hideScreen(); $('hudroot').style.display='none'; $('board').style.display='none'; $('prompt').style.display='none';
+  stageCard(k===1?'\uD83C\uDF09 THE OLD BRIDGE':'\uD83E\uDE82 THE PARAGLIDE',
+            k===1?'Cross to the Volcanic Crags before the storm tears it apart':'Leap off the cliff and glide to the Frozen Peak',3.4);
+  startCrossing(k===1?'bridge':'glide',game.seed+k*31,()=>{ send({t:'crossed',stage:k+1}); net.at='wait'; state='crosswait'; });
+}
+
 function onNet(m){
   switch(m.t){
     case 'joined': net.id=m.id; net.code=m.code; break;
@@ -2021,14 +3008,16 @@ function onNet(m){
       if(!net.code){ onlineMenu(m.msg); } else toast(m.msg);
       break;
     case 'lobby':
-      net.code=m.code; net.hostId=m.hostId; net.teams=m.teams; net.diff=m.diff; net.players=m.players;
+      net.code=m.code; net.hostId=m.hostId; net.teams=m.teams; net.diff=m.diff; net.chests=m.chests||15; net.players=m.players;
       syncAvatars();
       if(state==='lobby'||state==='menu') showLobby();
       else if(net.playing) renderBoard();
       break;
     case 'start':{
       game.mode='online'; game.seed=m.seed; game.diff=m.diff; net.players=m.players; net.teams=m.teams;
-      setupRound();
+      net.perChests=m.chests||game.chests; net.stage=1; net.at='sail'; net.crossDeadline=0;
+      game.timeTotal=m.duration; game.timeLeft=m.duration; loadStageWorld(1);
+      player.x=0; player.z=6; player.yaw=0; player.pitch=0;
       const idx=net.players.findIndex(p=>p.id===net.id);
       player.x=(idx%4-1.5)*2.5; player.z=7+Math.floor(idx/4)*2.5; player.y=height(player.x,player.z)+1.7;
       net.total=chests.length; net.claimed=0;
@@ -2042,10 +3031,10 @@ function onNet(m){
       const myT=myTeam();
       const begin = spot => {
         if(spot){ player.x=spot.x; player.z=spot.z; player.yaw=(spot.yaw!==undefined?spot.yaw:Math.atan2(spot.x,spot.z)); player.y=height(player.x,player.z)+1.7; }
-        enterWeather('hunt');
+        enterWeather('hunt'); net.at='hunt'; setHudStage();
         $('board').style.display='block'; $('hudroot').style.display='block';
         state='play'; lockPointer();
-        toast('Landfall! Hunt for the treasure \u2014 click to capture the mouse');
+        stageCard('\uD83C\uDF34 ISLAND 1 \u00b7 HAUNTED JUNGLE','Landfall! Find the treasure \u2014 click to capture the mouse',3.4);
       };
       // one ship per team that has players
       const defs=[];
@@ -2083,20 +3072,51 @@ function onNet(m){
       } else if(state==='play'){ toast(`${nm} has landed!`); }
       break;
     }
+    case 'xpos':{
+      if(!XS.on || !XS.obj || !XS.obj.remote || m.k!==net.crossK) break;
+      const pl=net.players.find(p=>p.id===m.id);
+      if(pl) XS.obj.remote(m.id,{name:pl.name,color:TEAM_COLORS[pl.team]},m.d);
+      break;
+    }
     case 'pos':{
+      if(m.st!==undefined && m.st!==net.stage) break;
       const a=net.avatars.get(m.id); if(!a) break;
       a.tx=m.x; a.tz=m.z; a.tyaw=m.yaw;
       if(!a.init){ a.init=true; a.g.position.set(m.x,0,m.z); a.g.rotation.y=m.yaw; }
       break;
     }
     case 'found':{
+      net.scores=m.scores; game.score=(net.scores[myTeam()]||{score:0}).score;
+      if(m.stage!==undefined && m.stage!==net.stage){ renderBoard(); updateHUD(); break; }
       const c=chests[m.idx]; if(!c||c.found) break;
-      c.found=true; net.scores=m.scores; net.claimed=m.claimed; game.found=m.claimed;
-      game.score=(net.scores[myTeam()]||{score:0}).score;
-      burst(c.group.position); c.light.intensity=3;
-      if(m.team===myTeam()){ fanfare(); toast(`${nameOf(m.by)}  +${m.pts}`); }
+      c.found=true; net.claimed=m.claimed; game.found=m.claimed;
+      chestTaken(c,TEAM_COLORS[m.team],(nameOf(m.by)||teamName(m.team)).slice(0,14)+'  +'+m.pts);
+      if(m.team===myTeam()){ fanfare(); toast(`${CHT[c.type].emoji} ${nameOf(m.by)}  +${m.pts}`); }
       else { tone(300,.25,'triangle',.1); toast(`${teamName(m.team)} took a chest!`); }
       renderBoard(); updateHUD();
+      break;
+    }
+    case 'stageEnd':{
+      if(m.stage!==net.stage) break;
+      if(state==='paused'){ hideScreen(); paused=false; state='play'; }
+      if(state!=='play') break;
+      beginCrossing(m.stage,m.crossMax||80);
+      break;
+    }
+    case 'arrived':{
+      if(m.id!==net.id){ if(state==='play') toast(`${nameOf(m.id)} reached ${STAGES[m.stage].name}`); break; }
+      if(XS.on) endCrossing();                           // (or the storm carried us across)
+      net.stage=m.stage; net.at='hunt'; net.crossDeadline=0; net.endAt=Date.now()+m.left*1000;
+      loadStageWorld(m.stage);
+      (m.taken||[]).forEach(i=>{ const c=chests[i]; if(c){ c.found=true; c.gone=9; c.group.visible=false; scene.remove(c.group); } });   // already taken by others
+      game.found=(m.taken||[]).length; net.claimed=game.found;
+      net.avatars.forEach(a=>{ a.init=false; a.g.position.set(0,-100,0); });
+      const A=ARRIVE[m.stage], slot=Math.max(0,net.players.filter(p=>p.team===myTeam()).findIndex(p=>p.id===net.id));
+      player.x=A.x+((slot%4)-1.5)*2.2; player.z=A.z; player.yaw=Math.atan2(player.x,player.z); player.pitch=0; player.y=height(player.x,player.z)+1.7; player.jy=0; player.vy=0;
+      enterWeather('hunt'); setHudStage();
+      $('board').style.display='block'; $('hudroot').style.display='block'; $('prompt').style.display='none';
+      state='play'; paused=false; $('rfade').style.opacity=0; updateHUD(); renderBoard();
+      stageCard(STAGES[m.stage].emoji+' ISLAND '+m.stage+' \u00b7 '+STAGES[m.stage].name.toUpperCase(),m.forced?'The storm carried you across!':'Find the treasure!',3.6);
       break;
     }
     case 'scores':
@@ -2106,7 +3126,7 @@ function onNet(m){
       net.playing=false;
       const finish = () => {
         if(!net.ws) return;
-        abortRace();
+        abortRace(); endCrossing(); $('rfade').style.opacity=0; $('stagecap').className='hud';
         state='results';
         if(document.pointerLockElement) document.exitPointerLock();
         $('hudroot').style.display='none'; clearAvatars();
@@ -2124,9 +3144,16 @@ function showOnlineResults(m){
   const head = coop ? (m.claimed===m.total?'&#127942; All treasure found!':'&#8987; Time\'s up!')
              : tie ? 'It\'s a tie!' : `<span style="color:${TEAM_COLORS[sorted[0].team]}">${teamName(sorted[0].team)}</span> wins!`;
   const pl=[...m.players].sort((a,b)=>b.found-a.found);
+  let bestLine='';
+  if(net.cpu && cpu.solo){
+    const key='treasureIsleBest3_'+game.chests, mine=Math.round((m.scores[0]||{score:0}).score); let best=0;
+    try{ best=+localStorage.getItem(key)||0; if(mine>best) localStorage.setItem(key,mine); }catch(e){}
+    bestLine=mine>best ? '<p class="sub">&#127881; <b style="color:var(--gold)">New personal best: '+mine+'!</b> ('+game.chests+' treasures in total)</p>'
+                       : '<p class="sub">Personal best ('+game.chests+' treasures in total): '+best+'</p>';
+  }
   showScreen(`
     <h2>${head}</h2>
-    <p class="sub">${m.claimed} / ${m.total} chests claimed${m.reason==='all'?' &mdash; island cleared!':''}</p>
+    <p class="sub">${m.claimed} / ${m.total} chests claimed${m.reason==='all'?' &mdash; island cleared!':''}</p>${bestLine}
     <table><tr><th>#</th><th>Team</th><th>Score</th><th>Chests</th></tr>
       ${sorted.map((s,i)=>`<tr class="${i===0&&!coop?'win':''}"><td>${i+1}</td><td style="color:${TEAM_COLORS[s.team]}">${teamName(s.team)}</td><td>${s.score}</td><td>${s.found}</td></tr>`).join('')}</table>
     <table><tr><th>Player</th><th>Team</th><th>Chests</th></tr>
@@ -2145,7 +3172,7 @@ const CPU_SKILL = {
   normal:{label:'Normal', sail:38, sv:6, speed:3.0, think:5},
   hard:  {label:'Hard',   sail:30, sv:4, speed:4.2, think:2.5}
 };
-const cpu = {opp:2, skill:'normal', partner:0, captain:'me'};
+const cpu = {opp:2, skill:'normal', partner:0, captain:'me', solo:false};
 let cpuSrv = null;
 
 function cpuSetup(){
@@ -2165,10 +3192,10 @@ function cpuSetup(){
     <div class="row" id="cpuN">${[1,2,3].map(n=>`<button class="alt ${n===cpu.opp?'sel':''}" data-n="${n}">${n}</button>`).join('')}</div>
     <label class="lbl">Computer skill</label>
     <div class="row" id="cpuS">${Object.keys(CPU_SKILL).map(k=>`<button class="alt ${k===cpu.skill?'sel':''}" data-k="${k}">${CPU_SKILL[k].label}</button>`).join('')}</div>
-    <label class="lbl">Island</label>
-    ${diffButtons()}
+    
+    ${diffButtons()}${chestButtons()}
     <div class="row"><button id="go">&#9973; Set Sail!</button><button id="back" class="alt">Back</button></div>`);
-  bindDiff();
+  bindDiff(); bindChests();
   document.querySelectorAll('#cpuP button').forEach(b=>b.onclick=()=>{
     cpu.partner=+b.dataset.p; if(!cpu.partner) cpu.captain='me';
     document.querySelectorAll('#cpuP button').forEach(x=>x.classList.toggle('sel',x===b));
@@ -2178,20 +3205,21 @@ function cpuSetup(){
   document.querySelectorAll('#cpuN button').forEach(b=>b.onclick=()=>{ cpu.opp=+b.dataset.n; document.querySelectorAll('#cpuN button').forEach(x=>x.classList.toggle('sel',x===b)); });
   document.querySelectorAll('#cpuS button').forEach(b=>b.onclick=()=>{ cpu.skill=b.dataset.k; document.querySelectorAll('#cpuS button').forEach(x=>x.classList.toggle('sel',x===b)); });
   $('back').onclick = () => menu();
-  $('go').onclick = () => { lastName = $('nm').value.trim()||'Player'; initAudio(); cpuStart(); };
+  $('go').onclick = () => { lastName = $('nm').value.trim()||'Player'; cpu.solo=false; initAudio(); cpuStart(); };
 }
 
 function cpuStart(){
   leaveOnline();
-  const sk=CPU_SKILL[cpu.skill], d=DIFF[game.diff], nT=1+cpu.opp, rnd=Math.random;
-  const S={t0:Date.now(),teams:nT,diff:game.diff,duration:d.time,total:d.chests,landed:new Map(),endAt:0,claimed:new Set(),
-           scores:Array.from({length:nT},(_,i)=>({team:i,score:0,found:0})),players:[],bots:[],over:false,iv:null,endTimer:null};
-  const partner=!!cpu.partner, pcap=partner && cpu.captain==='partner';
-  S.players.push({id:1,name:lastName||'You',team:0,cap:!pcap,found:0});
+  const sk=CPU_SKILL[cpu.skill], d=stageCfg(game.diff,game.chests), nT=1+(cpu.solo?0:cpu.opp), rnd=Math.random;
+  const S={t0:Date.now(),teams:nT,diff:game.diff,duration:d.time,per:[0,perStage(d.chests,1),perStage(d.chests,2),perStage(d.chests,3)],landed:new Map(),
+           claimed:[null,new Set(),new Set(),new Set()],clock:[null,null,null,null],crossTimer:null,
+           scores:Array.from({length:nT},(_,i)=>({team:i,score:0,found:0})),players:[],bots:[],over:false,iv:null};
+  const partner=!cpu.solo && !!cpu.partner, pcap=partner && cpu.captain==='partner';
+  S.players.push({id:1,name:lastName||'You',team:0,cap:!pcap,found:0,st:1,at:'sail'});
   const addBot=(id,name,team,sails)=>{
-    S.players.push({id,name,team,cap:sails,found:0,bot:true});
+    S.players.push({id,name,team,cap:sails,found:0,bot:true,st:1,at:'sail'});
     const x0=(team-(nT-1)/2)*14;
-    S.bots.push({team,id,sails,x0,tx:x0*1.2+(rnd()-.5)*12,ph:rnd()*6,T:Math.max(22,sk.sail+(rnd()*2-1)*sk.sv),next:0});
+    S.bots.push({team,id,sails,x0,tx:x0*1.2+(rnd()-.5)*12,ph:rnd()*6,T:Math.max(22,sk.sail+(rnd()*2-1)*sk.sv),next:0,crossAt:0});
   };
   if(partner) addBot(50,'Robo (partner)',0,pcap);        // a teammate on your ship; the captain steers, the other is crew
   for(let i=1;i<nT;i++) addBot(100+i,'Computer '+i,i,true);
@@ -2200,82 +3228,127 @@ function cpuStart(){
     close:()=>cpuStop(S)};
   S.ws=fake; S.sk=sk; cpuSrv=S;
   net.ws=fake; net.cpu=true; net.id=1; net.code='CPU'; net.hostId=1;
-  net.names=[partner?'Your crew':'You'].concat(S.players.filter(p=>p.team>0).map(p=>p.name));
+  net.names=[cpu.solo?'You':partner?'Your crew':'You'].concat(S.players.filter(p=>p.team>0).map(p=>p.name));
   S.iv=setInterval(()=>cpuTick(S),100);
   game.mode='online';
   const seed=newSeed();
   onNet({t:'joined',id:1,code:'CPU'});
-  onNet({t:'start',seed,diff:game.diff,duration:d.time,raceMax:RACE_MAX,teams:nT,players:S.players.map(p=>({id:p.id,name:p.name,team:p.team,cap:p.cap}))});
+  onNet({t:'start',seed,diff:game.diff,duration:d.time,chests:d.chests,raceMax:RACE_MAX,teams:nT,players:S.players.map(p=>({id:p.id,name:p.name,team:p.team,cap:p.cap}))});
   S.t0=Date.now();
 }
-function cpuStop(S){ S.over=true; clearInterval(S.iv); clearTimeout(S.endTimer); if(cpuSrv===S) cpuSrv=null; }
+function cpuStop(S){ S.over=true; clearInterval(S.iv); clearTimeout(S.crossTimer); S.clock.forEach(c=>{ if(c) clearTimeout(c.timer); }); if(cpuSrv===S) cpuSrv=null; }
+const cpuP = (S,id) => S.players.find(p=>p.id===id);
 function cpuRecv(S,m){
+  const me=cpuP(S,1);
   switch(m.t){
     case 'arrive': cpuLand(S,0,false); break;
-    case 'claim': cpuClaim(S,0,m.idx|0,1); break;
-    case 'hint': if(S.landed.has(0)){ S.scores[0].score=Math.max(0,S.scores[0].score-50); onNet({t:'scores',scores:S.scores}); } break;
+    case 'crossed': if(me.at==='cross' && me.st===(m.stage|0)-1) cpuArrive(S,me,false); break;
+    case 'claim': cpuClaim(S,0,m.idx|0,1,m.stage|0); break;
+    case 'hint': if(me.at==='hunt'){ S.scores[0].score=Math.max(0,S.scores[0].score-50); onNet({t:'scores',scores:S.scores}); } break;
   }
 }
+// boat reached the island: the team starts hunting on island 1 and the first landing starts that island's clock
 function cpuLand(S,team,forced){
   if(S.over || S.landed.has(team)) return;
   const place=S.landed.size+1; S.landed.set(team,place);
-  if(!S.endAt){ S.endAt=Date.now()+S.duration*1000; S.endTimer=setTimeout(()=>cpuEnd(S,'time'),S.duration*1000+800); }
+  S.players.forEach(p=>{ if(p.team===team){ p.at='hunt'; p.st=1; } });
+  if(!S.clock[1]) S.clock[1]={endAt:Date.now()+S.duration*1000,ended:false,timer:setTimeout(()=>cpuStageEnd(S,1,'time'),S.duration*1000+800)};
   S.bots.filter(x=>x.team===team).forEach(b=>{ b.next=Date.now()+(8+Math.random()*6)*1000; });   // computers need a few seconds to find their feet
-  onNet({t:'landed',team,place,forced:!!forced,left:Math.max(0,S.endAt-Date.now())/1000});
+  onNet({t:'landed',team,place,forced:!!forced,left:Math.max(0,S.clock[1].endAt-Date.now())/1000});
 }
-function cpuClaim(S,team,idx,pid){
-  if(S.over || !S.landed.has(team)) return;
-  if(idx<0 || idx>=S.total || S.claimed.has(idx)) return;
-  const remaining=Math.min(1,Math.max(0,S.endAt-Date.now())/(S.duration*1000)), pts=100+Math.round(50*remaining);
-  S.claimed.add(idx);
-  const p=S.players.find(x=>x.id===pid) || S.players.find(x=>x.team===team); p.found++;
+function cpuClaim(S,team,idx,pid,stage){
+  const p=cpuP(S,pid), c=S.clock[stage];
+  if(S.over || !p || p.at!=='hunt' || p.st!==stage || !c || c.ended) return;
+  if(idx<0 || idx>=S.per[stage] || S.claimed[stage].has(idx)) return;
+  const remaining=Math.min(1,Math.max(0,c.endAt-Date.now())/(S.duration*1000)), pts=100+Math.round(50*remaining);
+  S.claimed[stage].add(idx); p.found++;
   S.scores[team].score+=pts; S.scores[team].found++;
-  onNet({t:'found',idx,team,by:p.id,pts,scores:S.scores,claimed:S.claimed.size});
-  if(S.claimed.size>=S.total) cpuEnd(S,'all');
+  onNet({t:'found',idx,team,by:p.id,pts,stage,scores:S.scores,claimed:S.claimed[stage].size});
+  if(S.claimed[stage].size>=S.per[stage] && S.players.every(q=>q.st===stage&&q.at==='hunt')) cpuStageEnd(S,stage,'all');
+}
+// the hunt on island k is over: everyone heads for the crossing
+function cpuStageEnd(S,k,reason){
+  const c=S.clock[k]; if(S.over || !c || c.ended) return;
+  c.ended=true; clearTimeout(c.timer);
+  if(k>=3){ cpuEnd(S,reason); return; }
+  const now=Date.now();
+  S.players.forEach(p=>{ if(p.st===k && p.at==='hunt') p.at='cross'; });
+  S.bots.forEach(b=>{ b.crossStart=now; b.crossAt=now+(k===1?28+Math.random()*30:22+Math.random()*24)*1000*(S.sk.sail/38); });   // computers need a while too
+  onNet({t:'stageEnd',stage:k,crossMax:CROSS_MAX[k]});
+  S.crossTimer=setTimeout(()=>cpuForceCross(S,k),CROSS_MAX[k]*1000);
+}
+function cpuForceCross(S,k){ S.players.forEach(p=>{ if(p.st===k && p.at==='cross') cpuArrive(S,p,true); }); }
+function cpuArrive(S,p,forced){
+  const k=p.st+1; if(S.over || k>3) return;
+  p.st=k; p.at='hunt';
+  const first=!S.clock[k];
+  if(first) S.clock[k]={endAt:Date.now()+S.duration*1000,ended:false,timer:setTimeout(()=>cpuStageEnd(S,k,'time'),S.duration*1000+800)};
+  const b=S.bots.find(x=>x.id===p.id); if(b){ b.px=undefined; b.next=Date.now()+(6+Math.random()*6)*1000; }
+  onNet({t:'arrived',id:p.id,team:p.team,stage:k,first,forced:!!forced,left:Math.max(0,S.clock[k].endAt-Date.now())/1000,taken:[...S.claimed[k]]});
+  if(S.claimed[k].size>=S.per[k] && S.players.every(q=>q.st===k&&q.at==='hunt')) cpuStageEnd(S,k,'all');     // everything was already taken while we were crossing
 }
 function cpuEnd(S,reason){
   if(S.over) return;
+  const claimed=S.claimed[1].size+S.claimed[2].size+S.claimed[3].size, total=S.per[1]+S.per[2]+S.per[3];
   cpuStop(S);
-  onNet({t:'end',reason,scores:S.scores,players:S.players.map(p=>({id:p.id,name:p.name,team:p.team,found:p.found})),claimed:S.claimed.size,total:S.total});
+  onNet({t:'end',reason,scores:S.scores,players:S.players.map(p=>({id:p.id,name:p.name,team:p.team,found:p.found})),claimed,total});
 }
 function cpuTick(S){
   if(S.over) return;
   const now=Date.now(), el=(now-S.t0)/1000;
   for(const b of S.bots){
-    if(!S.landed.has(b.team)){
+    const p=cpuP(S,b.id);
+    if(p.at==='sail'){
       if(!b.sails) continue;            // crew-mate partner just rides along until the captain lands
       // sail a weaving course from the start line to the island's south shore, skirting the cyclone
       const u=clamp(el/b.T+.03*Math.sin(el*.7+b.ph),0,1), u2=clamp(u+.01,0,1);
       const P=v=>({x:b.x0+(b.tx-b.x0)*v+7*Math.sin(v*10+b.ph)*(1-v*.5), z:START_Z-(START_Z-70)*v});
       const avoid=pt=>{ if(SW.cycA>.3){ const dx=pt.x-SW.cx, dz=pt.z-SW.cz, d=Math.hypot(dx,dz)||1; if(d<28){ pt.x+=dx/d*(28-d); pt.z+=dz/d*(28-d); } } return pt; };
-      const p=avoid(P(u)), q=avoid(P(u2));
-      onNet({t:'ship',team:b.team,x:p.x,z:p.z,yaw:Math.atan2(-(q.x-p.x),-(q.z-p.z))});
+      const pp=avoid(P(u)), q=avoid(P(u2));
+      onNet({t:'ship',team:b.team,x:pp.x,z:pp.z,yaw:Math.atan2(-(q.x-pp.x),-(q.z-pp.z))});
       if(el>=b.T) cpuLand(S,b.team,false);
-    } else {
-      // on the island: walk to the nearest unclaimed chest (everyone sees them move), then open it
+    } else if(p.at==='cross'){
+      // show them crossing so the human can see them on the bridge / in the air
+      const u=clamp((now-b.crossStart)/Math.max(1,b.crossAt-b.crossStart),0,1);
+      if(p.st===1) onNet({t:'xpos',id:b.id,k:1,d:[14+(212-14)*u,Math.sin(el*.8+b.ph)*.8,Math.max(0,Math.sin(el*3+b.ph))*.15]});
+      else onNet({t:'xpos',id:b.id,k:2,d:[(b.team%3-1)*6+Math.sin(u*5+b.ph)*10*(1-u),44*(1-u)+8*Math.sin(u*Math.PI),-9+309*u,Math.sin(u*3+b.ph)*.15,Math.sin(u*4+b.ph)*.3]});
+      if(now>=b.crossAt) cpuArrive(S,p,false);
+    } else if(p.at==='hunt'){
+      const c=S.clock[p.st]; if(!c || c.ended) continue;
+      if(p.st!==net.stage || state!=='play'){
+        // not on our island (or we are busy elsewhere): hunt abstractly, one chest every little while
+        if(now>=b.next){
+          const free=[]; for(let i=0;i<S.per[p.st];i++) if(!S.claimed[p.st].has(i)) free.push(i);
+          if(free.length) cpuClaim(S,b.team,free[Math.floor(Math.random()*free.length)],b.id,p.st);
+          b.next=now+(S.sk.think*1.6+8+Math.random()*6)*1000;
+        }
+        continue;
+      }
+      // on the island we are on: walk to the nearest unclaimed chest (everyone sees them move), then open it
       if(b.px===undefined){
         let sp;
-        if(b.team===0){ if(state!=='play') continue; sp={x:player.x+2,z:player.z+1.5}; }   // your partner lands right beside you
+        if(p.st>=2) sp={x:ARRIVE[p.st].x+(b.team%3-1)*2.5,z:ARRIVE[p.st].z-2};
+        else if(b.team===0){ if(state!=='play') continue; sp={x:player.x+2,z:player.z+1.5}; }   // your partner lands right beside you
         else sp=landingSpot(b.tx,70,0);
         Object.assign(b,{px:sp.x,pz:sp.z,yaw:0,target:-1,pause:0});
       }
       if(now>=b.next){
-        if(b.target<0 || S.claimed.has(b.target)){
+        if(b.target<0 || S.claimed[p.st].has(b.target)){
           let best=-1,bd=1e9;
-          for(let i=0;i<S.total;i++){ if(S.claimed.has(i)||!chests[i]) continue; const d=Math.hypot(chests[i].x-b.px,chests[i].z-b.pz); if(d<bd){bd=d;best=i;} }
+          for(let i=0;i<S.per[p.st];i++){ if(S.claimed[p.st].has(i)||!chests[i]||chests[i].found) continue; const d=Math.hypot(chests[i].x-b.px,chests[i].z-b.pz); if(d<bd){bd=d;best=i;} }
           b.target=best;
         }
         if(b.target>=0){
-          const c=chests[b.target], dx=c.x-b.px, dz=c.z-b.pz, d=Math.hypot(dx,dz);
+          const ch=chests[b.target], dx=ch.x-b.px, dz=ch.z-b.pz, d=Math.hypot(dx,dz);
           if(d>2.2){ const st=Math.min(d,S.sk.speed*.1); b.px+=dx/d*st; b.pz+=dz/d*st; b.yaw=Math.atan2(-dx,-dz); }
           else if(!b.pause) b.pause=now+900;
           else if(now>=b.pause){
-            cpuClaim(S,b.team,b.target,b.id); b.target=-1; b.pause=0;
+            cpuClaim(S,b.team,b.target,b.id,p.st); b.target=-1; b.pause=0;
             b.next=now+(S.sk.think+(Math.random()*2-1)*S.sk.think*.4)*1000;   // searching for the next one
           }
         }
       } else b.yaw+=.06;     // looking around
-      if(!S.over) onNet({t:'pos',id:b.id,x:b.px,z:b.pz,yaw:b.yaw});
+      if(!S.over) onNet({t:'pos',id:b.id,x:b.px,z:b.pz,yaw:b.yaw,st:p.st});
     }
   }
   // the storm throws everyone ashore eventually
