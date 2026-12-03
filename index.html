@@ -2153,7 +2153,7 @@ function bridgeBuild(seed,actors){
   for(const [z,sg] of [[L0-1.5,1],[L1+1.5,1]]) for(const sx of [-2.4,2.4]){ grp.add(torchPost(sx,DECK,z)); }
   const gate=new THREE.Mesh(new THREE.BoxGeometry(5.6,.3,.3),X.deadWood); gate.position.set(0,DECK+2.4,L0-1.5); grp.add(gate);
   const gate2=gate.clone(); gate2.position.z=L1+1.5; grp.add(gate2);
-  // three more cyclones tearing across the sea on both sides of the bridge (the sailing storm's own funnel is the fourth)
+  // five more cyclones tearing across the sea on both sides of the bridge (the sailing storm's own funnel is the sixth)
   const miniCyc=(x,z,sc,spin)=>{
     const g=new THREE.Group(), n=520, hh=new Float32Array(n), aa=new Float32Array(n), jj=new Float32Array(n), cp=new Float32Array(n*3), cc=new Float32Array(n*3);
     for(let i=0;i<n;i++){ const h=Math.pow(Math.random(),.8); hh[i]=h; aa[i]=Math.random()*6.283; jj[i]=Math.random()-.5; const v=.5-.4*h; cc[i*3]=v+.05; cc[i*3+1]=v+.12; cc[i*3+2]=v+.15; }
@@ -2169,7 +2169,7 @@ function bridgeBuild(seed,actors){
       g.position.set(x+Math.sin(t*.11+x)*9,-3,z+Math.cos(t*.09+z)*12);
     }};
   };
-  const sideCyc=[miniCyc(64,56,.85,1),miniCyc(74,108,1,-1),miniCyc(-72,38,.9,-1)];
+  const sideCyc=[miniCyc(64,56,.85,1),miniCyc(74,108,1,-1),miniCyc(-72,38,.9,-1),miniCyc(-66,92,.95,1),miniCyc(70,26,.8,-1)];
   sideCyc.forEach(c=>grp.add(c.g));
   const dummy=new THREE.Object3D(), mats=planks.map(()=>new THREE.Matrix4()), tmpM=new THREE.Matrix4(), q=new THREE.Quaternion(), zAxis=new THREE.Vector3(0,0,1), A=new THREE.Vector3(), Bv=new THREE.Vector3(), Cv=new THREE.Vector3();
   const PX=new Float32Array(N+3), PY=new Float32Array(N+3), PZ=new Float32Array(N+3), PYAW=new Float32Array(N+3), PROLL=new Float32Array(N+3);
